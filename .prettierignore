@@ -5,3 +5,5 @@ pnpm-workspace.yaml
 next-env.d.ts
 CLAUDE.md
 prompt-inicial.md
+src/db/migrations
+supabase/.temp
