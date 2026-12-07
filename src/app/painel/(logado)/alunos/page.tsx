@@ -1,4 +1,5 @@
-import { Stack, Title } from '@mantine/core';
+import { Button, Group, Stack, Title } from '@mantine/core';
+import { IconPlus } from '@tabler/icons-react';
 import type { Metadata } from 'next';
 
 import { AlunosTable } from '@/features/alunos/components/AlunosTable';
@@ -14,7 +15,12 @@ export default async function AlunosPage() {
 
   return (
     <Stack gap="md">
-      <Title order={2}>Alunos</Title>
+      <Group justify="space-between">
+        <Title order={2}>Alunos</Title>
+        <Button component="a" href="/painel/alunos/novo" leftSection={<IconPlus size={16} />}>
+          Novo aluno
+        </Button>
+      </Group>
       <AlunosTable alunos={alunos} />
     </Stack>
   );

@@ -1,7 +1,8 @@
 'use client';
 
-import { Card, Group, Paper, Stack, Table, Text, TextInput } from '@mantine/core';
+import { Anchor, Card, Group, Paper, Stack, Table, Text, TextInput } from '@mantine/core';
 import { IconSearch } from '@tabler/icons-react';
+import Link from 'next/link';
 import { useMemo, useState } from 'react';
 
 import type { AlunoResumo } from '@/features/alunos/types';
@@ -66,7 +67,11 @@ export function AlunosTable({ alunos }: { alunos: AlunoResumo[] }) {
               <Table.Tbody>
                 {alunosFiltrados.map((aluno) => (
                   <Table.Tr key={aluno.id}>
-                    <Table.Td fw={500}>{aluno.nome}</Table.Td>
+                    <Table.Td fw={500}>
+                      <Anchor component={Link} href={`/painel/alunos/${aluno.id}`} inherit>
+                        {aluno.nome}
+                      </Anchor>
+                    </Table.Td>
                     <Table.Td>{aluno.turma ?? SEM_VALOR}</Table.Td>
                     <Table.Td>{formatarVencimento(aluno.vencimento)}</Table.Td>
                     <Table.Td>
@@ -81,7 +86,13 @@ export function AlunosTable({ alunos }: { alunos: AlunoResumo[] }) {
           {/* Celular: lista de cards */}
           <Stack gap="sm" hiddenFrom="sm">
             {alunosFiltrados.map((aluno) => (
-              <Card key={aluno.id} withBorder padding="sm">
+              <Card
+                key={aluno.id}
+                withBorder
+                padding="sm"
+                component={Link}
+                href={`/painel/alunos/${aluno.id}`}
+              >
                 <Group justify="space-between" wrap="nowrap" gap="xs">
                   <Text fw={600} truncate>
                     {aluno.nome}

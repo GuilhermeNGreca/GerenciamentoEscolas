@@ -47,7 +47,7 @@ async function garantirCelularLivre(
     .limit(1);
   if (outro) {
     throw new ErroDeNegocio(
-      `Este celular já é de outro responsável cadastrado: ${outro.nome}. Use a opção "Responsável já cadastrado".`,
+      `Este celular já é de outro responsável cadastrado: ${outro.nome}. Escolha "Responsável já cadastrado".`,
       campo,
     );
   }

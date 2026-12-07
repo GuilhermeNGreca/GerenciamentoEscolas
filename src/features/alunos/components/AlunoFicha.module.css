@@ -1,0 +1,8 @@
+/* E-mails e nomes longos quebram linha em vez de invadir a coluna ao lado (telas de 360px). */
+.valor {
+  overflow-wrap: anywhere;
+}
+
+.observacoes {
+  white-space: pre-line;
+}

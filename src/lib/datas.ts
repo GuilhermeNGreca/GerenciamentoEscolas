@@ -22,3 +22,11 @@ export function intervaloDoMesEmSaoPaulo(agora: Date = new Date()): { inicio: Da
 export function diasEntre(de: string, ate: string): number {
   return dayjs(ate).diff(dayjs(de), 'day');
 }
+
+/** Idade completa em anos numa data (AAAA-MM-DD), considerando se já fez aniversário no ano. */
+export function calcularIdade(dataNascimento: string, hoje: string): number {
+  const [anoN, mesN, diaN] = dataNascimento.split('-').map(Number) as [number, number, number];
+  const [anoH, mesH, diaH] = hoje.split('-').map(Number) as [number, number, number];
+  const jaFezAniversario = mesH > mesN || (mesH === mesN && diaH >= diaN);
+  return anoH - anoN - (jaFezAniversario ? 0 : 1);
+}

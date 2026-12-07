@@ -153,6 +153,8 @@ Playwright sobe o próprio servidor na porta 3000 e lê dele o código de acesso
 1. o dono faz login e vê a lista de alunos;
 2. a responsável faz login e vê as mensalidades;
 3. a responsável tenta abrir `/painel` e é bloqueada.
+4. o dono cadastra um aluno com responsável novo, matricula, pausa e reativa, e esse responsável
+   entra no portal e vê o horário do aluno (os dados criados são apagados no fim).
 
 Se algum falhar, o relatório fica em `playwright-report/` (`pnpm exec playwright show-report`).
 
@@ -171,7 +173,7 @@ src/
 │   ├── layout/              PainelShell, PortalShell
 │   └── ui/                  componentes genéricos (StatCard, EmConstrucao)
 ├── features/<domínio>/      telas, consultas, ações e schemas de cada domínio
-│                            (alunos, auth, cobrancas, escolas, indicadores, turmas)
+│                            (alunos, auth, cobrancas, escolas, indicadores, matriculas, turmas)
 ├── db/
 │   ├── schema/              tabelas do Drizzle
 │   ├── migrations/          SQL gerado e migrações de RLS/privilégios

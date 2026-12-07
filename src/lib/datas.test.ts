@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { diasEntre, hojeEmSaoPaulo, intervaloDoMesEmSaoPaulo } from '@/lib/datas';
+import { calcularIdade, diasEntre, hojeEmSaoPaulo, intervaloDoMesEmSaoPaulo } from '@/lib/datas';
 
 describe('hojeEmSaoPaulo', () => {
   it('usa o dia de São Paulo, não o de UTC', () => {
@@ -28,5 +28,13 @@ describe('diasEntre', () => {
     expect(diasEntre('2026-12-07', '2026-12-14')).toBe(7);
     expect(diasEntre('2026-12-07', '2026-12-07')).toBe(0);
     expect(diasEntre('2026-12-07', '2026-12-01')).toBe(-6);
+  });
+});
+
+describe('calcularIdade', () => {
+  it('conta só aniversários completos', () => {
+    expect(calcularIdade('2016-04-10', '2026-04-09')).toBe(9);
+    expect(calcularIdade('2016-04-10', '2026-04-10')).toBe(10);
+    expect(calcularIdade('2016-12-31', '2026-12-07')).toBe(9);
   });
 });

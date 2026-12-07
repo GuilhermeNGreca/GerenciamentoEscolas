@@ -17,7 +17,15 @@ const eslintConfig = defineConfig([
   },
   // Deve ficar por último: desliga as regras de formatação que conflitam com o Prettier.
   prettier,
-  globalIgnores(['.next/**', 'out/**', 'build/**', 'next-env.d.ts']),
+  globalIgnores([
+    '.next/**',
+    'out/**',
+    'build/**',
+    'next-env.d.ts',
+    // Relatórios gerados pelo Playwright (incluem o JS do visualizador de traces).
+    'playwright-report/**',
+    'test-results/**',
+  ]),
 ]);
 
 export default eslintConfig;
