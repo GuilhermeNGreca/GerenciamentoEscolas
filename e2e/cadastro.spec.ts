@@ -94,7 +94,8 @@ test('dono cadastra aluno com responsável novo, matricula, e o responsável vê
   const portal = await contextoPortal.newPage();
   await entrarNoPortal(portal, CELULAR_FORMATADO, '/portal/horarios');
   await expect(portal).toHaveURL(/\/portal\/horarios$/);
-  await expect(portal.getByText(ALUNO).first()).toBeVisible();
+  // Com um só aluno na família, a lista mostra a turma e os horários (sem repetir o nome).
   await expect(portal.getByText('Ballet Infantil').first()).toBeVisible();
+  await expect(portal.getByRole('listitem').first()).toBeVisible();
   await contextoPortal.close();
 });
