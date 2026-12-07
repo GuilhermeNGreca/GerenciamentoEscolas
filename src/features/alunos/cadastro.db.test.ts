@@ -3,31 +3,19 @@
  * Cada teste roda numa transação desfeita no fim; só o teste da conta real do portal cria
  * (e apaga) uma conta no Supabase Auth local.
  */
-import { randomUUID } from 'node:crypto';
-import { existsSync } from 'node:fs';
-
-import { eq, sql, TransactionRollbackError } from 'drizzle-orm';
-import { drizzle } from 'drizzle-orm/postgres-js';
-import postgres from 'postgres';
+import { eq, sql } from 'drizzle-orm';
 import { afterAll, describe, expect, it } from 'vitest';
 
-if (!process.env.DATABASE_URL && existsSync('.env.local')) {
-  process.loadEnvFile('.env.local');
-}
+import {
+  cenario as cenarioNoBanco,
+  comoUsuario,
+  criarBancoDeTeste,
+  criarEscolaDeTeste as criarEscola,
+  criarUsuarioAuth,
+} from '@/db/apoioTestes';
 
-const { obterDatabaseUrl } = await import('@/db/env');
-const schema = await import('@/db/schema');
-const {
-  alunos,
-  escolas,
-  matriculas,
-  membrosEscola,
-  modalidades,
-  niveis,
-  planos,
-  responsaveis,
-  turmas,
-} = schema;
+// Os módulos abaixo leem o .env.local ao serem carregados: import dinâmico, depois do apoio.
+const { alunos, matriculas, responsaveis } = await import('@/db/schema');
 const cadastro = await import('@/features/alunos/cadastro');
 const { obterAlunoDetalhe, obterOpcoesDoCadastro } = await import('@/features/alunos/queries');
 const { alunoFormSchema, ALUNO_FORM_VAZIO } = await import('@/features/alunos/schema');
@@ -36,47 +24,11 @@ const { obterOpcoesDeMatricula } = await import('@/features/matriculas/queries')
 const { ErroDeNegocio } = await import('@/lib/erros');
 type TxRls = import('@/db/rls').TxRls;
 
-const conexao = postgres(obterDatabaseUrl(), { prepare: false, max: 1, onnotice: () => {} });
-const dbTeste = drizzle(conexao, { schema });
-
-afterAll(async () => {
-  await conexao.end();
-});
+const banco = criarBancoDeTeste();
+afterAll(() => banco.fechar());
+const cenario = (teste: (tx: TxRls) => Promise<void>) => cenarioNoBanco(banco.db, teste);
 
 const HOJE = '2026-12-07';
-
-/** Roda o cenário numa transação que sempre é desfeita. */
-async function cenario(teste: (tx: TxRls) => Promise<void>) {
-  try {
-    await dbTeste.transaction(async (tx) => {
-      await teste(tx);
-      tx.rollback();
-    });
-  } catch (erro) {
-    if (!(erro instanceof TransactionRollbackError)) throw erro;
-  }
-}
-
-/** Executa como o usuário (papel authenticated + JWT), num savepoint: erros desfazem só ele. */
-function comoUsuario<T>(tx: TxRls, userId: string, consulta: (tx: TxRls) => Promise<T>) {
-  return tx.transaction(async (sp) => {
-    const claims = JSON.stringify({ sub: userId, role: 'authenticated' });
-    await sp.execute(sql`select set_config('request.jwt.claims', ${claims}, true)`);
-    await sp.execute(sql`set local role authenticated`);
-    const resultado = await consulta(sp);
-    await sp.execute(sql`reset role`);
-    return resultado;
-  });
-}
-
-async function criarUsuarioAuth(tx: TxRls) {
-  const id = randomUUID();
-  await tx.execute(sql`
-    insert into auth.users (instance_id, id, aud, role, email)
-    values ('00000000-0000-0000-0000-000000000000', ${id}, 'authenticated', 'authenticated',
-            ${`teste-${id}@cadastro.test`})`);
-  return id;
-}
 
 /** Fake da criação de conta do portal: cria o usuário dentro da transação e registra as chamadas. */
 function contaFake(tx: TxRls) {
@@ -95,37 +47,6 @@ function contaFake(tx: TxRls) {
       },
     },
   };
-}
-
-async function criarEscola(tx: TxRls, nome: string) {
-  const [escola] = await tx
-    .insert(escolas)
-    .values({ nome, slug: `teste-${randomUUID()}` })
-    .returning({ id: escolas.id });
-  const escolaId = escola!.id;
-  const dono = await criarUsuarioAuth(tx);
-  const professor = await criarUsuarioAuth(tx);
-  await tx.insert(membrosEscola).values([
-    { escolaId, userId: dono, papel: 'dono', nome: 'Dono' },
-    { escolaId, userId: professor, papel: 'professor', nome: 'Professor' },
-  ]);
-  const [modalidade] = await tx
-    .insert(modalidades)
-    .values({ escolaId, nome: 'Ballet' })
-    .returning({ id: modalidades.id });
-  const [nivel] = await tx
-    .insert(niveis)
-    .values({ escolaId, modalidadeId: modalidade!.id, nome: 'Iniciante' })
-    .returning({ id: niveis.id });
-  const [turma] = await tx
-    .insert(turmas)
-    .values({ escolaId, modalidadeId: modalidade!.id, nome: 'Ballet Baby', capacidade: 1 })
-    .returning({ id: turmas.id });
-  const [plano] = await tx
-    .insert(planos)
-    .values({ escolaId, nome: 'Mensal', valorCentavos: 15000, periodicidade: 'mensal' })
-    .returning({ id: planos.id });
-  return { escolaId, dono, professor, nivelId: nivel!.id, turmaId: turma!.id, planoId: plano!.id };
 }
 
 function formulario(campos: Partial<typeof ALUNO_FORM_VAZIO>) {
