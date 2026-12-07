@@ -1,9 +1,11 @@
 'use client';
 
-import { AppShell, Container, Group, Text, UnstyledButton } from '@mantine/core';
-import { IconBell, IconCalendarTime, IconHome, IconReceipt } from '@tabler/icons-react';
+import { AppShell, Button, Container, Group, Text, UnstyledButton } from '@mantine/core';
+import { IconBell, IconCalendarTime, IconHome, IconLogout, IconReceipt } from '@tabler/icons-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+
+import { sairDoPortal } from '@/features/auth/actions';
 
 import classes from './PortalShell.module.css';
 
@@ -28,20 +30,25 @@ type PortalShellProps = {
 
 export function PortalShell({ nomeEscola, children }: PortalShellProps) {
   const pathname = usePathname();
-  // A tela de login não mostra a navegação inferior.
-  const mostrarNavegacao = pathname !== '/portal/entrar';
 
   return (
-    <AppShell
-      header={{ height: 56 }}
-      footer={mostrarNavegacao ? { height: 64 } : undefined}
-      padding="md"
-    >
+    <AppShell header={{ height: 56 }} footer={{ height: 64 }} padding="md">
       <AppShell.Header>
-        <Group h="100%" px="md">
+        <Group h="100%" px="md" justify="space-between" wrap="nowrap">
           <Text className={classes.nomeEscola} truncate>
             {nomeEscola}
           </Text>
+          <form action={sairDoPortal}>
+            <Button
+              type="submit"
+              variant="subtle"
+              color="gray"
+              size="compact-sm"
+              leftSection={<IconLogout size={16} />}
+            >
+              Sair
+            </Button>
+          </form>
         </Group>
       </AppShell.Header>
 
@@ -51,28 +58,26 @@ export function PortalShell({ nomeEscola, children }: PortalShellProps) {
         </Container>
       </AppShell.Main>
 
-      {mostrarNavegacao && (
-        <AppShell.Footer>
-          <nav aria-label="Navegação do portal" className={classes.navInferior}>
-            {itens.map(({ href, rotulo, Icone }) => {
-              const ativo = estaAtivo(pathname, href);
-              return (
-                <UnstyledButton
-                  key={href}
-                  component={Link}
-                  href={href}
-                  className={classes.itemNav}
-                  data-active={ativo || undefined}
-                  aria-current={ativo ? 'page' : undefined}
-                >
-                  <Icone size={22} stroke={1.5} />
-                  <span>{rotulo}</span>
-                </UnstyledButton>
-              );
-            })}
-          </nav>
-        </AppShell.Footer>
-      )}
+      <AppShell.Footer>
+        <nav aria-label="Navegação do portal" className={classes.navInferior}>
+          {itens.map(({ href, rotulo, Icone }) => {
+            const ativo = estaAtivo(pathname, href);
+            return (
+              <UnstyledButton
+                key={href}
+                component={Link}
+                href={href}
+                className={classes.itemNav}
+                data-active={ativo || undefined}
+                aria-current={ativo ? 'page' : undefined}
+              >
+                <Icone size={22} stroke={1.5} />
+                <span>{rotulo}</span>
+              </UnstyledButton>
+            );
+          })}
+        </nav>
+      </AppShell.Footer>
     </AppShell>
   );
 }

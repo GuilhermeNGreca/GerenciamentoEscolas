@@ -1,0 +1,41 @@
+/**
+ * Entrega do código de acesso do portal (login por telefone).
+ *
+ * Fluxo: o portal chama `signInWithOtp({ phone })`; o Supabase Auth gera o código e chama o hook
+ * src/app/api/webhooks/auth/enviar-sms/route.ts, que repassa o código para `enviarCodigo`.
+ *
+ * ▶ PARA ENVIAR POR WHATSAPP: crie um `CanalDeCodigo` que use o provedor de src/lib/whatsapp
+ *   (API oficial da Meta, com template de autenticação aprovado) e devolva-o em
+ *   `obterCanalDeCodigo()` no lugar do erro de produção.
+ */
+
+export type DestinoDoCodigo = {
+  /** Telefone com DDI, só dígitos (ex.: 5535999990001). */
+  telefone: string;
+  codigo: string;
+};
+
+export interface CanalDeCodigo {
+  readonly nome: string;
+  enviar(destino: DestinoDoCodigo): Promise<void>;
+}
+
+/** Só para desenvolvimento: mostra o código no terminal do `pnpm dev`. */
+export const canalTerminal: CanalDeCodigo = {
+  nome: 'terminal',
+  async enviar({ telefone, codigo }) {
+    // LGPD: o telefone nunca vai inteiro para o log.
+    console.info(`\n[código de acesso] celular final ${telefone.slice(-4)} → ${codigo}\n`);
+  },
+};
+
+export function obterCanalDeCodigo(): CanalDeCodigo {
+  if (process.env.NODE_ENV !== 'production') {
+    return canalTerminal;
+  }
+  throw new Error('Nenhum canal de envio de código configurado para produção (WhatsApp pendente).');
+}
+
+export async function enviarCodigo(destino: DestinoDoCodigo): Promise<void> {
+  await obterCanalDeCodigo().enviar(destino);
+}

@@ -282,13 +282,13 @@
       //   "sender_name": "Admin"
       // },
 
-      // Uncomment to customize email template
-      // "template": {
-      //   "invite": {
-      //     "subject": "You have been invited",
-      //     "content_path": "./supabase/templates/invite.html"
-      //   }
-      // },
+      // Login do painel por código (OTP): o template precisa do {{ .Token }}.
+      "template": {
+        "magic_link": {
+          "subject": "Seu código de acesso",
+          "content_path": "./supabase/templates/codigo-acesso.html",
+        },
+      },
 
       // Uncomment to customize notification email template
       // "notification": {
@@ -303,11 +303,11 @@
     "sms": {
       // Allow/disallow the phone provider. When false, users can't sign up or sign in with SMS.
       // To block new signups only, set enable_signup = false under [auth] instead.
-      "enabled": false,
+      "enabled": true,
       // If enabled, users need to confirm their phone number before signing in.
       "enable_confirmations": false,
       // Template for sending OTP to users
-      "template": "Your code is {{ .Code }}",
+      "template": "Seu código de acesso é {{ .Code }}",
       // Controls the minimum amount of time that must pass before sending another sms otp.
       "max_frequency": "5s",
 
@@ -318,10 +318,13 @@
       // },
 
       // Configure one of the supported SMS providers: `twilio`, `twilio_verify`, `messagebird`, `textlocal`, `vonage`.
+      // Placeholder: a CLI só liga o login por telefone com algum provedor habilitado. Com o hook
+      // auth.hook.send_sms ativo, o Supabase entrega o código pelo hook e NUNCA chama o Twilio.
+      // Por isso os valores abaixo são fictícios e não há segredo real.
       "twilio": {
-        "enabled": false,
-        "account_sid": "",
-        "message_service_sid": "",
+        "enabled": true,
+        "account_sid": "AC00000000000000000000000000000000",
+        "message_service_sid": "MG00000000000000000000000000000000",
         // DO NOT commit your Twilio auth token to git. Use environment variable substitution instead:
         "auth_token": "env(SUPABASE_AUTH_SMS_TWILIO_AUTH_TOKEN)",
       },
@@ -334,6 +337,16 @@
     //   // Force log out if the user has been inactive longer than the specified duration.
     //   "inactivity_timeout": "8h"
     // },
+
+    // Login do portal por telefone: o Supabase gera o código e chama este endpoint do app, que o
+    // entrega pela interface src/lib/auth/enviarCodigo.ts (terminal em dev; WhatsApp no futuro).
+    "hook": {
+      "send_sms": {
+        "enabled": true,
+        "uri": "http://host.docker.internal:3000/api/webhooks/auth/enviar-sms",
+        "secrets": "env(SUPABASE_AUTH_SEND_SMS_HOOK_SECRET)",
+      },
+    },
 
     // This hook runs before a new user is created and allows developers to reject the request based on the incoming user object.
     // "hook": {

@@ -1,0 +1,57 @@
+# Gestão de Escolas
+
+SaaS para escolas e professores de atividades físicas. As regras do projeto estão em
+[`CLAUDE.md`](./CLAUDE.md).
+
+> Este README será completado na Etapa 9 (passo a passo do zero, comandos, estrutura).
+
+## Autenticação
+
+| Área               | Login                                          | Onde fica                            |
+| ------------------ | ---------------------------------------------- | ------------------------------------ |
+| Painel (`/painel`) | E-mail + código de 6 números (OTP do Supabase) | `features/auth`, `app/painel/entrar` |
+| Portal (`/portal`) | Celular + código de 6 números                  | `features/auth`, `app/portal/entrar` |
+
+- `src/proxy.ts` (no Next 16, o antigo `middleware.ts` se chama `proxy.ts`) protege as rotas:
+  `/painel/**` exige vínculo em `membros_escola`; `/portal/**` exige vínculo com um responsável ou
+  aluno. Os layouts das áreas logadas verificam de novo no servidor.
+- Helpers de sessão: `src/lib/auth/sessao.ts` (`obterUsuarioAtual`, `obterEscolaAtual`,
+  `exigirPapel`).
+
+### Ambiente local
+
+- **Painel:** o e-mail com o código chega no Mailpit: <http://127.0.0.1:54324>.
+- **Portal:** o código aparece no terminal do `pnpm dev`, numa linha como
+  `[código de acesso] celular final 0001 → 123456`.
+
+Logins de teste criados pelo `pnpm db:seed`:
+
+| Quem                         | Área   | Login                      |
+| ---------------------------- | ------ | -------------------------- |
+| Carla Mendes (dona)          | Painel | `dono@escolaginga.test`    |
+| Juliana Prado (professora)   | Painel | `juliana@escolaginga.test` |
+| Rafael Moura (professor)     | Painel | `rafael@escolaginga.test`  |
+| Patrícia Silva (responsável) | Portal | celular `(35) 91234-0001`  |
+
+### Como o código do portal é entregue (e onde plugar o WhatsApp)
+
+1. O portal chama `supabase.auth.signInWithOtp({ phone })`.
+2. O Supabase Auth gera o código e chama o hook **Send SMS** configurado em
+   `supabase/config.jsonc` (`auth.hook.send_sms`), que aponta para
+   `src/app/api/webhooks/auth/enviar-sms/route.ts`.
+3. A rota valida a assinatura do webhook (`SUPABASE_AUTH_SEND_SMS_HOOK_SECRET`) e chama
+   `enviarCodigo()` de **`src/lib/auth/enviarCodigo.ts`**.
+4. Hoje, em desenvolvimento, o canal é o terminal.
+
+**Para enviar por WhatsApp:** em `src/lib/auth/enviarCodigo.ts`, crie um `CanalDeCodigo` que use o
+provedor de `src/lib/whatsapp` (API oficial da Meta, com template de autenticação aprovado) e
+devolva-o em `obterCanalDeCodigo()`. Em produção, configure o mesmo hook no painel do Supabase
+apontando para a URL pública do app.
+
+> O `supabase/config.jsonc` habilita o Twilio com valores fictícios só porque a CLI do Supabase
+> desliga o login por telefone quando nenhum provedor de SMS está habilitado. Com o hook ativo, o
+> Twilio nunca é chamado.
+
+Segredos locais: copie `.env.example` → `.env.local` e `supabase/.env.example` → `supabase/.env`,
+usando o mesmo valor de `SUPABASE_AUTH_SEND_SMS_HOOK_SECRET` nos dois (gere com
+`node -e "console.log('v1,whsec_' + require('crypto').randomBytes(32).toString('base64'))"`).

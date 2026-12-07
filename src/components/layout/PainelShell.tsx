@@ -1,11 +1,12 @@
 'use client';
 
-import { AppShell, Burger, Group, NavLink, Text } from '@mantine/core';
+import { AppShell, Burger, Button, Group, NavLink, Text } from '@mantine/core';
 import { useDisclosure } from '@mantine/hooks';
 import {
   IconCalendarEvent,
   IconCash,
   IconHome,
+  IconLogout,
   IconSettings,
   IconSpeakerphone,
   IconUserPlus,
@@ -13,6 +14,8 @@ import {
 } from '@tabler/icons-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+
+import { sairDoPainel } from '@/features/auth/actions';
 
 import classes from './PainelShell.module.css';
 
@@ -33,7 +36,13 @@ function estaAtivo(pathname: string, href: string): boolean {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
-export function PainelShell({ children }: { children: React.ReactNode }) {
+type PainelShellProps = {
+  nomeEscola: string;
+  nomeUsuario: string;
+  children: React.ReactNode;
+};
+
+export function PainelShell({ nomeEscola, nomeUsuario, children }: PainelShellProps) {
   const [menuAberto, { toggle, close }] = useDisclosure();
   const pathname = usePathname();
 
@@ -52,7 +61,25 @@ export function PainelShell({ children }: { children: React.ReactNode }) {
             size="sm"
             aria-label={menuAberto ? 'Fechar menu' : 'Abrir menu'}
           />
-          <Text className={classes.marca}>Painel da Escola</Text>
+          <Text className={classes.marca} truncate>
+            {nomeEscola}
+          </Text>
+          <Group gap="xs" ml="auto" wrap="nowrap">
+            <Text size="sm" c="dimmed" visibleFrom="sm">
+              {nomeUsuario}
+            </Text>
+            <form action={sairDoPainel}>
+              <Button
+                type="submit"
+                variant="subtle"
+                color="gray"
+                size="compact-sm"
+                leftSection={<IconLogout size={16} />}
+              >
+                Sair
+              </Button>
+            </form>
+          </Group>
         </Group>
       </AppShell.Header>
 

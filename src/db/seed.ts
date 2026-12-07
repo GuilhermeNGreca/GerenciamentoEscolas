@@ -26,7 +26,11 @@ const IDS_SEED = {
   usuarioDono: '6a000000-0000-4000-8000-0000000000d1',
   usuarioProfessora: '6a000000-0000-4000-8000-0000000000a1',
   usuarioProfessor: '6a000000-0000-4000-8000-0000000000a2',
+  usuarioResponsavel: '6a000000-0000-4000-8000-0000000000b1',
 } as const;
+
+/** Celular da responsável de teste do portal (DDD 35), sem o DDI. */
+const TELEFONE_PORTAL = '35912340001';
 
 const EMAILS_SEED = {
   dono: 'dono@escolaginga.test',
@@ -100,7 +104,12 @@ async function limparDadosDaEscola(tx: Tx) {
   await tx.delete(schema.modalidades).where(eq(schema.modalidades.escolaId, escolaId));
   await tx.delete(schema.membrosEscola).where(eq(schema.membrosEscola.escolaId, escolaId));
   await tx.delete(schema.escolas).where(eq(schema.escolas.id, escolaId));
-  const usuarios = [IDS_SEED.usuarioDono, IDS_SEED.usuarioProfessora, IDS_SEED.usuarioProfessor];
+  const usuarios = [
+    IDS_SEED.usuarioDono,
+    IDS_SEED.usuarioProfessora,
+    IDS_SEED.usuarioProfessor,
+    IDS_SEED.usuarioResponsavel,
+  ];
   // auth.identities é apagada em cascata.
   await tx.delete(authUsers).where(inArray(authUsers.id, usuarios));
 }
@@ -124,6 +133,29 @@ async function criarUsuarioAuth(tx: Tx, id: string, email: string) {
       ${id}, ${id},
       jsonb_build_object('sub', ${id}::text, 'email', ${email}::text, 'email_verified', true),
       'email', now(), now(), now()
+    )
+  `);
+}
+
+/** Cria um usuário confirmado no Supabase Auth com login por telefone (portal). */
+async function criarUsuarioAuthTelefone(tx: Tx, id: string, telefoneComDdi: string) {
+  await tx.execute(sql`
+    insert into auth.users (
+      instance_id, id, aud, role, phone, phone_confirmed_at,
+      raw_app_meta_data, raw_user_meta_data, created_at, updated_at,
+      confirmation_token, recovery_token, email_change_token_new, email_change
+    ) values (
+      '00000000-0000-0000-0000-000000000000', ${id}, 'authenticated', 'authenticated', ${telefoneComDdi}, now(),
+      '{"provider":"phone","providers":["phone"]}', '{}', now(), now(),
+      '', '', '', ''
+    )
+  `);
+  await tx.execute(sql`
+    insert into auth.identities (provider_id, user_id, identity_data, provider, last_sign_in_at, created_at, updated_at)
+    values (
+      ${id}, ${id},
+      jsonb_build_object('sub', ${id}::text, 'phone', ${telefoneComDdi}::text, 'phone_verified', true),
+      'phone', now(), now(), now()
     )
   `);
 }
@@ -361,15 +393,19 @@ async function popular(tx: Tx) {
     'Usa óculos durante a aula.',
   ] as const;
 
+  await criarUsuarioAuthTelefone(tx, IDS_SEED.usuarioResponsavel, `55${TELEFONE_PORTAL}`);
   const responsaveis = await tx
     .insert(schema.responsaveis)
     .values(
       sobrenomes.map((sobrenome, i) => {
         const nome = `${nomesResponsaveis[i]} ${sobrenome}`;
+        // A primeira responsável (Patrícia Silva) é o login de teste do portal.
+        const ehLoginPortal = i === 0;
         return {
           escolaId,
           nome,
-          telefone: gerarCelular(),
+          userId: ehLoginPortal ? IDS_SEED.usuarioResponsavel : null,
+          telefone: ehLoginPortal ? TELEFONE_PORTAL : gerarCelular(),
           email: `${nomesResponsaveis[i]!.normalize('NFD')
             .replace(/\p{Diacritic}/gu, '')
             .toLowerCase()}.${sobrenome.toLowerCase()}@exemplo.test`,
@@ -647,7 +683,8 @@ async function main() {
       return popular(tx);
     });
     console.log('Seed concluído:', resumo);
-    console.log(`Logins da equipe (e-mail): ${Object.values(EMAILS_SEED).join(', ')}`);
+    console.log(`Logins do painel (e-mail): ${Object.values(EMAILS_SEED).join(', ')}`);
+    console.log(`Login do portal (celular da responsável Patrícia Silva): ${TELEFONE_PORTAL}`);
   } finally {
     await conexao.end();
   }
