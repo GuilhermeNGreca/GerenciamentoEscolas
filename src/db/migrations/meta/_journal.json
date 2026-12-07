@@ -43,6 +43,13 @@
       "when": 1796680463368,
       "tag": "0005_leads_mini_site",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796684432023,
+      "tag": "0006_avisos_do_professor",
+      "breakpoints": true
     }
   ]
 }
