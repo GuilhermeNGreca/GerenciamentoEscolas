@@ -55,3 +55,48 @@ apontando para a URL pública do app.
 Segredos locais: copie `.env.example` → `.env.local` e `supabase/.env.example` → `supabase/.env`,
 usando o mesmo valor de `SUPABASE_AUTH_SEND_SMS_HOOK_SECRET` nos dois (gere com
 `node -e "console.log('v1,whsec_' + require('crypto').randomBytes(32).toString('base64'))"`).
+
+## PWA do painel
+
+O `/painel` é um web app instalável. O portal e o site **não** oferecem instalação.
+
+- Manifesto: `public/manifest.webmanifest` (escopo e `start_url` em `/painel`).
+- Ícones: `public/icons/` (placeholders gerados por `node scripts/gerar-icones.mjs`).
+- Service worker: `src/app/sw.ts`, compilado pelo Serwist e servido em `/serwist/sw.js`
+  (`src/app/serwist/[path]/route.ts`). O escopo `/painel` é liberado pelo cabeçalho
+  `Service-Worker-Allowed` no `next.config.ts`.
+- Cache: só arquivos estáticos (JS, CSS, fontes, ícones). Páginas, dados das telas, server
+  actions e `/api` nunca são guardados, porque têm dados pessoais.
+- Os metadados de PWA (manifest, `theme-color`, `apple-touch-icon`) ficam só em
+  `src/app/painel/layout.tsx`.
+
+O service worker fica **desligado no `pnpm dev`** para não servir JavaScript antigo durante o
+desenvolvimento. Para testar a instalação, use o build de produção:
+
+```bash
+pnpm build
+pnpm start
+```
+
+### No Chrome do computador
+
+1. Abra <http://localhost:3000/painel>.
+2. Clique no ícone de instalar na barra de endereço (ou menu ⋮ → **Transmitir, salvar e
+   compartilhar** → **Instalar página como app**).
+3. Para conferir: DevTools (F12) → **Application** → **Manifest** (seção _Installability_ sem
+   erros) e **Service workers** (escopo `http://localhost:3000/painel`).
+
+> O Lighthouse removeu a categoria PWA na versão 12; a verificação de instalação agora fica na
+> aba **Application** do DevTools.
+
+### No celular
+
+O navegador do celular só instala apps servidos por **HTTPS** (o `localhost` só vale no próprio
+computador). Duas opções:
+
+- **Android (Chrome), pelo cabo USB:** ative a depuração USB, abra `chrome://inspect/#devices` no
+  computador, use **Port forwarding** de `3000` para `localhost:3000` e abra
+  `http://localhost:3000/painel` no celular. Menu ⋮ → **Instalar app**.
+- **Android ou iPhone, por um túnel HTTPS** (ex.: Cloudflare Tunnel ou ngrok apontando para a
+  porta 3000): abra a URL `https://…/painel`. No Android, menu ⋮ → **Instalar app**; no iPhone
+  (Safari), **Compartilhar** → **Adicionar à Tela de Início**.

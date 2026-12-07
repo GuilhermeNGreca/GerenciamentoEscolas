@@ -1,3 +1,4 @@
+import { withSerwist } from '@serwist/turbopack';
 import type { NextConfig } from 'next';
 
 const nextConfig: NextConfig = {
@@ -11,6 +12,18 @@ const nextConfig: NextConfig = {
     agentUpgrade: false,
     optimizePackageImports: ['@mantine/core', '@mantine/hooks'],
   },
+  async headers() {
+    return [
+      {
+        // O service worker fica em /serwist/sw.js, mas controla o /painel.
+        source: '/serwist/sw.js',
+        headers: [
+          { key: 'Service-Worker-Allowed', value: '/painel' },
+          { key: 'Cache-Control', value: 'no-cache' },
+        ],
+      },
+    ];
+  },
 };
 
-export default nextConfig;
+export default withSerwist(nextConfig);
