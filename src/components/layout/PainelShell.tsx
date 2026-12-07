@@ -1,6 +1,6 @@
 'use client';
 
-import { AppShell, Burger, Button, Group, NavLink, Text } from '@mantine/core';
+import { AppShell, Badge, Burger, Button, Group, NavLink, Text } from '@mantine/core';
 import { useDisclosure } from '@mantine/hooks';
 import {
   IconCalendarEvent,
@@ -46,12 +46,20 @@ function estaAtivo(pathname: string, href: string): boolean {
 
 type PainelShellProps = {
   papel: PapelMembro;
+  /** Leads na etapa "novo", mostrados ao lado de "Leads" no menu. */
+  leadsNovos: number;
   nomeEscola: string;
   nomeUsuario: string;
   children: React.ReactNode;
 };
 
-export function PainelShell({ papel, nomeEscola, nomeUsuario, children }: PainelShellProps) {
+export function PainelShell({
+  papel,
+  leadsNovos,
+  nomeEscola,
+  nomeUsuario,
+  children,
+}: PainelShellProps) {
   const linksVisiveis = papel === 'professor' ? links.filter((link) => link.doProfessor) : links;
   const [menuAberto, { toggle, close }] = useDisclosure();
   const pathname = usePathname();
@@ -103,6 +111,13 @@ export function PainelShell({ papel, nomeEscola, nomeUsuario, children }: Painel
               href={href}
               label={rotulo}
               leftSection={<Icone size={18} stroke={1.5} />}
+              rightSection={
+                href === '/painel/leads' && leadsNovos > 0 ? (
+                  <Badge size="sm" circle aria-label={`${leadsNovos} leads novos`}>
+                    {leadsNovos}
+                  </Badge>
+                ) : undefined
+              }
               active={ativo}
               aria-current={ativo ? 'page' : undefined}
               onClick={close}

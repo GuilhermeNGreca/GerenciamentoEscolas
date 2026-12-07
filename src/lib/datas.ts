@@ -30,3 +30,22 @@ export function calcularIdade(dataNascimento: string, hoje: string): number {
   const jaFezAniversario = mesH > mesN || (mesH === mesN && diaH >= diaN);
   return anoH - anoN - (jaFezAniversario ? 0 : 1);
 }
+
+/**
+ * Data digitada como DD/MM/AAAA → AAAA-MM-DD, ou null se não existir (ex.: 31/02/2026).
+ * Usada como `dateParser` dos DateInput do Mantine, que sozinhos não entendem esse formato.
+ */
+export function lerDataDigitada(texto: string): string | null {
+  const partes = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(texto.trim());
+  if (!partes) return null;
+  const [, dia, mes, ano] = partes.map(Number) as [number, number, number, number];
+  const data = new Date(Date.UTC(ano, mes - 1, dia));
+  if (
+    data.getUTCFullYear() !== ano ||
+    data.getUTCMonth() !== mes - 1 ||
+    data.getUTCDate() !== dia
+  ) {
+    return null;
+  }
+  return `${ano}-${String(mes).padStart(2, '0')}-${String(dia).padStart(2, '0')}`;
+}

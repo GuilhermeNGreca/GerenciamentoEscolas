@@ -106,3 +106,8 @@ it('formatarMes', async () => {
   expect(formatarMes('2026-12')).toBe('dez/2026');
   expect(formatarMes('2027-01-01')).toBe('jan/2027');
 });
+
+it('formatarDataHora usa o fuso de São Paulo', async () => {
+  const { formatarDataHora } = await import('./format');
+  expect(formatarDataHora('2026-12-10T20:30:00.000Z')).toBe('10/12/2026 às 17:30');
+});

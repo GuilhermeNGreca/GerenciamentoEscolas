@@ -11,6 +11,7 @@ import { registrarPagamentoAction } from '@/features/cobrancas/actions';
 import { METODOS } from '@/features/cobrancas/rotulos';
 import { pagamentoFormSchema, type PagamentoFormValores } from '@/features/cobrancas/schema';
 import type { CobrancaDoPainel } from '@/features/cobrancas/types';
+import { lerDataDigitada } from '@/lib/datas';
 import { formatarMoeda } from '@/lib/format';
 
 type RegistrarPagamentoModalProps = {
@@ -62,6 +63,7 @@ export function RegistrarPagamentoModal({
             <strong>{formatarMoeda(cobranca.valorCentavos)}</strong>
           </Text>
           <DateInput
+            dateParser={lerDataDigitada}
             label="Data do pagamento"
             valueFormat="DD/MM/YYYY"
             maxDate={hoje}

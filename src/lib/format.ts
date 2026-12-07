@@ -99,3 +99,9 @@ export function formatarMes(mes: string): string {
   const [ano, numero] = mes.split('-');
   return `${MESES_CURTOS[Number(numero) - 1] ?? '?'}/${ano}`;
 }
+
+/** Instante ISO → "10/12/2026 às 17:30", no fuso de São Paulo. */
+export function formatarDataHora(iso: string): string {
+  const data = dayjs(iso);
+  return data.isValid() ? data.tz(FUSO_HORARIO).format('DD/MM/YYYY [às] HH:mm') : '';
+}

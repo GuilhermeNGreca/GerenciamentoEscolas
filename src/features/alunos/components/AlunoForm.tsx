@@ -1,5 +1,6 @@
 'use client';
 
+import { lerDataDigitada } from '@/lib/datas';
 import {
   Alert,
   Button,
@@ -30,6 +31,8 @@ type AlunoFormProps = {
   alunoId?: string;
   valoresIniciais?: AlunoFormValores;
   hoje: string;
+  /** Cadastro vindo de "Converter em aluno": ao salvar, o lead passa a "matriculado". */
+  leadId?: string;
 };
 
 const MODOS = [
@@ -43,6 +46,7 @@ export function AlunoForm({
   alunoId,
   valoresIniciais = ALUNO_FORM_VAZIO,
   hoje,
+  leadId,
 }: AlunoFormProps) {
   const [erro, setErro] = useState<string | null>(null);
   const [pendente, iniciarTransicao] = useTransition();
@@ -74,7 +78,7 @@ export function AlunoForm({
     iniciarTransicao(async () => {
       const resultado = alunoId
         ? await atualizarAlunoAction(alunoId, valores)
-        : await criarAlunoAction(valores);
+        : await criarAlunoAction(valores, leadId);
       // Quando dá certo, a action redireciona para a ficha do aluno.
       if (resultado && !resultado.ok) {
         setErro(resultado.erro);
@@ -100,6 +104,7 @@ export function AlunoForm({
             <TextInput label="Nome completo" withAsterisk {...form.getInputProps('nome')} />
             <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="sm">
               <DateInput
+                dateParser={lerDataDigitada}
                 label="Data de nascimento"
                 placeholder="DD/MM/AAAA"
                 valueFormat="DD/MM/YYYY"

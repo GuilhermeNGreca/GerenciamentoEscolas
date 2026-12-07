@@ -22,6 +22,7 @@ import { matricularAlunoAction } from '@/features/matriculas/actions';
 import type { OpcoesDeMatricula } from '@/features/matriculas/queries';
 import { rotuloPeriodicidade } from '@/features/matriculas/rotulos';
 import { matriculaSchema, type MatriculaFormValores } from '@/features/matriculas/schema';
+import { lerDataDigitada } from '@/lib/datas';
 import { formatarMoeda } from '@/lib/format';
 
 type MatricularButtonProps = { alunoId: string; opcoes: OpcoesDeMatricula; hoje: string };
@@ -135,6 +136,7 @@ export function MatricularButton({ alunoId, opcoes, hoje }: MatricularButtonProp
               />
             </SimpleGrid>
             <DateInput
+              dateParser={lerDataDigitada}
               label="Início"
               valueFormat="DD/MM/YYYY"
               withAsterisk

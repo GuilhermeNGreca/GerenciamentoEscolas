@@ -1,0 +1,8 @@
+/* Campo-armadilha para robôs: fora da tela, invisível para pessoas e leitores de tela. */
+.campoOculto {
+  position: absolute;
+  left: -10000px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}

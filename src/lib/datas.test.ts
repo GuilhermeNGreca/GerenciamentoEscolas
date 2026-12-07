@@ -38,3 +38,13 @@ describe('calcularIdade', () => {
     expect(calcularIdade('2016-12-31', '2026-12-07')).toBe(9);
   });
 });
+
+it('lerDataDigitada aceita DD/MM/AAAA e recusa datas inexistentes', async () => {
+  const { lerDataDigitada } = await import('./datas');
+  expect(lerDataDigitada('08/12/2026')).toBe('2026-12-08');
+  expect(lerDataDigitada(' 8/1/2027 ')).toBe('2027-01-08');
+  expect(lerDataDigitada('29/02/2028')).toBe('2028-02-29');
+  expect(lerDataDigitada('31/02/2026')).toBeNull();
+  expect(lerDataDigitada('2026-12-08')).toBeNull();
+  expect(lerDataDigitada('')).toBeNull();
+});
