@@ -1,4 +1,14 @@
+import '@mantine/core/styles.css';
+import '@mantine/dates/styles.css';
+import '@mantine/notifications/styles.css';
+import '@/theme/global.css';
+
+import { ColorSchemeScript, MantineProvider, mantineHtmlProps } from '@mantine/core';
+import { Notifications } from '@mantine/notifications';
 import type { Metadata } from 'next';
+
+import { DatesLocaleProvider } from '@/components/layout/DatesLocaleProvider';
+import { theme } from '@/theme/theme';
 
 export const metadata: Metadata = {
   title: 'Gestão de Escolas',
@@ -7,8 +17,16 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<'/'>) {
   return (
-    <html lang="pt-BR">
-      <body>{children}</body>
+    <html lang="pt-BR" {...mantineHtmlProps}>
+      <head>
+        <ColorSchemeScript />
+      </head>
+      <body>
+        <MantineProvider theme={theme}>
+          <Notifications />
+          <DatesLocaleProvider>{children}</DatesLocaleProvider>
+        </MantineProvider>
+      </body>
     </html>
   );
 }

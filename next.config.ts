@@ -5,6 +5,7 @@ const nextConfig: NextConfig = {
   agentRules: false,
   experimental: {
     agentUpgrade: false,
+    optimizePackageImports: ['@mantine/core', '@mantine/hooks'],
   },
 };
 
