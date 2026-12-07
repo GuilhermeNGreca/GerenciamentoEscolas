@@ -27,7 +27,7 @@ const textos = {
     placeholder: 'voce@escola.com.br',
     tipoInput: 'email',
     inputMode: 'email',
-    enviadoPara: 'para o e-mail',
+    enviadoPara: 'o e-mail',
     trocar: 'Usar outro e-mail',
   },
   telefone: {
@@ -35,7 +35,7 @@ const textos = {
     placeholder: '(35) 99999-0001',
     tipoInput: 'tel',
     inputMode: 'tel',
-    enviadoPara: 'para o celular',
+    enviadoPara: 'o celular',
     trocar: 'Usar outro número',
   },
 } as const;

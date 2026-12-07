@@ -1,9 +1,217 @@
 # Gestão de Escolas
 
-SaaS para escolas e professores de atividades físicas. As regras do projeto estão em
-[`CLAUDE.md`](./CLAUDE.md).
+SaaS para **escolas e professores de atividades físicas** (dança, ginástica, pilates, futebol,
+beach tennis, corrida, artes marciais) de cidades pequenas e médias. Substitui o WhatsApp e as
+planilhas na gestão de alunos, turmas, mensalidades e leads.
 
-> Este README será completado na Etapa 9 (passo a passo do zero, comandos, estrutura).
+| Público           | Onde                                | O que faz                                     |
+| ----------------- | ----------------------------------- | --------------------------------------------- |
+| Dono/gestor       | `/painel` (web app instalável)      | Alunos, turmas, cobranças, leads, indicadores |
+| Professor         | `/painel` (acesso restrito)         | Vê as próprias turmas                         |
+| Aluno/responsável | `/portal` (link, sem instalar nada) | Mensalidades, horários e avisos               |
+| Público em geral  | `/` e `/e/[slug]`                   | Landing page e mini-site da escola            |
+
+As regras permanentes do projeto (stack, estilo, segurança, LGPD) estão em
+[`CLAUDE.md`](./CLAUDE.md). Leia antes de contribuir.
+
+**Stack:** Next.js 16 (App Router) · TypeScript strict · Mantine 9 + CSS Modules · Zod ·
+Supabase (PostgreSQL + Auth) · Drizzle ORM · Serwist (PWA) · Vitest · Playwright.
+
+## Pré-requisitos
+
+| Ferramenta                                                        | Versão usada | Observação                                                     |
+| ----------------------------------------------------------------- | ------------ | -------------------------------------------------------------- |
+| [Node.js](https://nodejs.org)                                     | 26 LTS       |                                                                |
+| [pnpm](https://pnpm.io)                                           | 12           | `npm install -g pnpm` (o Node 26 não traz o corepack)          |
+| [Docker Desktop](https://www.docker.com/products/docker-desktop/) | 4.x          | Precisa estar **aberto**: o Supabase local roda em contêineres |
+| Git                                                               | 2.x          |                                                                |
+
+A CLI do Supabase **não** precisa ser instalada: ela vem como dependência do projeto
+(`pnpm exec supabase …`).
+
+## Rodando do zero
+
+### 1. Instalar as dependências
+
+```bash
+git clone <url-do-repositório> && cd ProjetoEscolas
+pnpm install
+```
+
+### 2. Criar os segredos do Supabase local
+
+O login do portal usa um hook assinado com um segredo. Gere um:
+
+```bash
+node -e "console.log('v1,whsec_' + require('crypto').randomBytes(32).toString('base64'))"
+```
+
+Copie `supabase/.env.example` para `supabase/.env` e cole o valor em
+`SUPABASE_AUTH_SEND_SMS_HOOK_SECRET`. Faça isso **antes** de subir o Supabase, porque a CLI lê
+esse arquivo ao iniciar.
+
+### 3. Subir o Supabase local
+
+```bash
+pnpm exec supabase start
+```
+
+Na primeira vez, as imagens Docker são baixadas, o que leva alguns minutos. No fim, a CLI mostra
+as URLs e as chaves. Para vê-las de novo: `pnpm exec supabase status`.
+
+| Serviço                     | Endereço                                                  |
+| --------------------------- | --------------------------------------------------------- |
+| API                         | <http://127.0.0.1:54321>                                  |
+| Banco (PostgreSQL)          | `postgresql://postgres:postgres@127.0.0.1:54322/postgres` |
+| Studio (visualizar o banco) | <http://127.0.0.1:54323>                                  |
+| Mailpit (e-mails enviados)  | <http://127.0.0.1:54324>                                  |
+
+### 4. Preencher o `.env.local`
+
+Copie `.env.example` para `.env.local` e preencha:
+
+| Variável                                    | De onde vem                                                                                    |
+| ------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| `NEXT_PUBLIC_SUPABASE_URL`                  | `API_URL` do `supabase status` (`http://127.0.0.1:54321`)                                      |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY`             | `ANON_KEY` do `supabase status`                                                                |
+| `SUPABASE_SERVICE_ROLE_KEY`                 | `SERVICE_ROLE_KEY` do `supabase status` (só servidor)                                          |
+| `DATABASE_URL`                              | `DB_URL` do `supabase status`                                                                  |
+| `NEXT_PUBLIC_APP_URL`                       | `http://localhost:3000`                                                                        |
+| `SUPABASE_AUTH_SEND_SMS_HOOK_SECRET`        | O **mesmo** valor do passo 2                                                                   |
+| `PAGAMENTOS_PROVEDOR` / `WHATSAPP_PROVEDOR` | `fake`                                                                                         |
+| `PAGAMENTOS_WEBHOOK_TOKEN`                  | Um valor aleatório: `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"` |
+
+> Dica: `pnpm exec supabase status -o env` imprime as variáveis prontas para copiar.
+
+### 5. Criar as tabelas e as políticas de segurança (RLS)
+
+```bash
+pnpm db:migrate
+```
+
+As migrações ficam em `src/db/migrations/` e criam as 14 tabelas, os gatilhos de
+`atualizado_em`, as políticas de RLS e as restrições de privilégio.
+
+### 6. Popular com dados de exemplo
+
+```bash
+pnpm db:seed
+```
+
+Cria a **Escola Ginga** (Pouso Alegre/MG) com 25 alunos, 5 turmas, mensalidades, presenças, leads
+e avisos. Só roda contra um banco local e pode ser repetido: ele apaga e recria os dados da escola
+de exemplo.
+
+### 7. Rodar o projeto
+
+```bash
+pnpm dev
+```
+
+Abra <http://localhost:3000>. Use a porta **3000**: o hook de SMS do Supabase local aponta para ela.
+
+## Logins de teste
+
+O login é sem senha, com um código de 6 números.
+
+| Quem                         | Área                           | Login                      | Onde chega o código               |
+| ---------------------------- | ------------------------------ | -------------------------- | --------------------------------- |
+| Carla Mendes (dona)          | <http://localhost:3000/painel> | `dono@escolaginga.test`    | Mailpit: <http://127.0.0.1:54324> |
+| Juliana Prado (professora)   | `/painel`                      | `juliana@escolaginga.test` | Mailpit                           |
+| Rafael Moura (professor)     | `/painel`                      | `rafael@escolaginga.test`  | Mailpit                           |
+| Patrícia Silva (responsável) | <http://localhost:3000/portal> | celular `(35) 91234-0001`  | Terminal do `pnpm dev`            |
+
+No terminal, o código do portal aparece numa linha como
+`[código de acesso] celular final 0001 → 123456`.
+
+## Comandos
+
+| Comando                             | O que faz                                                                                                   |
+| ----------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `pnpm dev`                          | Servidor de desenvolvimento em <http://localhost:3000>                                                      |
+| `pnpm build` / `pnpm start`         | Build de produção e servidor de produção (necessário para testar o PWA)                                     |
+| `pnpm lint`                         | ESLint                                                                                                      |
+| `pnpm typecheck`                    | Gera os tipos das rotas e roda o TypeScript                                                                 |
+| `pnpm format` / `pnpm format:check` | Prettier (formatar / só conferir)                                                                           |
+| `pnpm test`                         | Testes unitários (Vitest), sem banco                                                                        |
+| `pnpm test:db`                      | Testes contra o banco local: isolamento entre escolas (RLS), consultas e webhook. Rode `pnpm db:seed` antes |
+| `pnpm test:e2e`                     | Testes ponta a ponta (Playwright). Veja abaixo                                                              |
+| `pnpm db:generate`                  | Gera uma migração a partir de mudanças em `src/db/schema/`                                                  |
+| `pnpm db:migrate`                   | Aplica as migrações pendentes                                                                               |
+| `pnpm db:seed`                      | Recria os dados de exemplo                                                                                  |
+| `pnpm db:studio`                    | Drizzle Studio para navegar no banco                                                                        |
+| `pnpm exec supabase start` / `stop` | Sobe / para o Supabase local                                                                                |
+
+### Testes ponta a ponta (Playwright)
+
+Na primeira vez, baixe o navegador: `pnpm exec playwright install chromium`.
+
+Precisam do Supabase local rodando e do seed aplicado. **Pare o seu `pnpm dev` antes**: o
+Playwright sobe o próprio servidor na porta 3000 e lê dele o código de acesso do portal. Os testes
+(em `e2e/`, numa tela de celular):
+
+1. o dono faz login e vê a lista de alunos;
+2. a responsável faz login e vê as mensalidades;
+3. a responsável tenta abrir `/painel` e é bloqueada.
+
+Se algum falhar, o relatório fica em `playwright-report/` (`pnpm exec playwright show-report`).
+
+## Estrutura de pastas
+
+```
+src/
+├── app/
+│   ├── (site)/              landing (/) e mini-site da escola (/e/[slug])
+│   ├── painel/              área do dono/professor (PWA): entrar/ e (logado)/
+│   ├── portal/              área do aluno/responsável: entrar/ e (logado)/
+│   ├── api/webhooks/        hook de SMS do Supabase Auth e webhook de pagamentos
+│   ├── serwist/ + sw.ts     service worker do PWA
+│   └── layout.tsx           MantineProvider + tema
+├── components/
+│   ├── layout/              PainelShell, PortalShell
+│   └── ui/                  componentes genéricos (StatCard, EmConstrucao)
+├── features/<domínio>/      telas, consultas, ações e schemas de cada domínio
+│                            (alunos, auth, cobrancas, escolas, indicadores, turmas)
+├── db/
+│   ├── schema/              tabelas do Drizzle
+│   ├── migrations/          SQL gerado e migrações de RLS/privilégios
+│   ├── rls.ts               executarComRls: consultas com as permissões do usuário
+│   └── seed.ts
+├── lib/
+│   ├── supabase/            clients de servidor, navegador e proxy
+│   ├── auth/                sessão, permissões, envio do código de acesso
+│   ├── pagamentos/          interface + provedor fake (Asaas no futuro)
+│   ├── whatsapp/            interface + provedor fake (Meta no futuro)
+│   └── format.ts, datas.ts  moeda, datas no fuso de São Paulo, telefone, CPF
+├── theme/                   tema do Mantine e CSS global mínimo
+└── proxy.ts                 protege /painel e /portal (o antigo middleware.ts)
+e2e/                         testes Playwright
+supabase/                    config.jsonc e template de e-mail do Supabase local
+scripts/                     gerar-icones.mjs (ícones do PWA)
+```
+
+## Segurança dos dados
+
+- Toda tabela de negócio tem `escola_id` e **RLS** ativado. As consultas das telas rodam com as
+  permissões do usuário logado (`consultarComoUsuario` → `executarComRls`), então o banco
+  bloqueia o acesso a outra escola mesmo que o código erre.
+- O dono e o gestor veem a escola toda. O professor vê só as próprias turmas e os alunos delas. O
+  responsável vê só os próprios dependentes, mensalidades e avisos.
+- Não existe política de `DELETE`: registros de negócio são arquivados (`arquivado_em`).
+- Dinheiro em centavos (`integer`). Datas em `timestamptz`, exibidas no fuso de São Paulo.
+- LGPD: CPF, telefone e e-mail não aparecem em logs, URLs nem mensagens de erro (o log de
+  argumentos de server actions do Next está desligado em `next.config.ts`).
+
+## Onde plugar o Asaas e o WhatsApp
+
+| Integração                     | Arquivo                                    | O que fazer                                                                                                     |
+| ------------------------------ | ------------------------------------------ | --------------------------------------------------------------------------------------------------------------- |
+| Pagamentos (Asaas)             | `src/lib/pagamentos/asaas.ts`              | Implementar `ProvedorPagamentos` (o passo a passo está no arquivo) e registrar em `src/lib/pagamentos/index.ts` |
+| Webhook do Asaas               | `src/app/api/webhooks/pagamentos/route.ts` | Já pronto: muda só o cabeçalho do token e a tradução dos eventos, que ficam no provedor                         |
+| WhatsApp (API oficial da Meta) | `src/lib/whatsapp/index.ts`                | Criar `meta.ts` com `ProvedorWhatsApp` e registrar no `index.ts`                                                |
+| Código de acesso por WhatsApp  | `src/lib/auth/enviarCodigo.ts`             | Trocar o canal do terminal pelo exemplo comentado no arquivo                                                    |
+
+Os detalhes de cada integração estão nas seções abaixo.
 
 ## Autenticação
 
@@ -24,14 +232,7 @@ SaaS para escolas e professores de atividades físicas. As regras do projeto est
 - **Portal:** o código aparece no terminal do `pnpm dev`, numa linha como
   `[código de acesso] celular final 0001 → 123456`.
 
-Logins de teste criados pelo `pnpm db:seed`:
-
-| Quem                         | Área   | Login                      |
-| ---------------------------- | ------ | -------------------------- |
-| Carla Mendes (dona)          | Painel | `dono@escolaginga.test`    |
-| Juliana Prado (professora)   | Painel | `juliana@escolaginga.test` |
-| Rafael Moura (professor)     | Painel | `rafael@escolaginga.test`  |
-| Patrícia Silva (responsável) | Portal | celular `(35) 91234-0001`  |
+Os logins de teste estão na seção [Logins de teste](#logins-de-teste).
 
 ### Como o código do portal é entregue (e onde plugar o WhatsApp)
 
@@ -43,8 +244,8 @@ Logins de teste criados pelo `pnpm db:seed`:
    `enviarCodigo()` de **`src/lib/auth/enviarCodigo.ts`**.
 4. Hoje, em desenvolvimento, o canal é o terminal.
 
-**Para enviar por WhatsApp:** em `src/lib/auth/enviarCodigo.ts`, crie um `CanalDeCodigo` que use o
-provedor de `src/lib/whatsapp` (API oficial da Meta, com template de autenticação aprovado) e
+**Para enviar por WhatsApp:** em `src/lib/auth/enviarCodigo.ts`, use o exemplo comentado de canal
+que chama o `ProvedorWhatsApp` (API oficial da Meta, com template de autenticação aprovado) e
 devolva-o em `obterCanalDeCodigo()`. Em produção, configure o mesmo hook no painel do Supabase
 apontando para a URL pública do app.
 
@@ -52,9 +253,7 @@ apontando para a URL pública do app.
 > desliga o login por telefone quando nenhum provedor de SMS está habilitado. Com o hook ativo, o
 > Twilio nunca é chamado.
 
-Segredos locais: copie `.env.example` → `.env.local` e `supabase/.env.example` → `supabase/.env`,
-usando o mesmo valor de `SUPABASE_AUTH_SEND_SMS_HOOK_SECRET` nos dois (gere com
-`node -e "console.log('v1,whsec_' + require('crypto').randomBytes(32).toString('base64'))"`).
+Os segredos locais estão descritos em [Rodando do zero](#rodando-do-zero) (passos 2 e 4).
 
 ## PWA do painel
 
