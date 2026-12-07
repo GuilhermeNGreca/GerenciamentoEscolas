@@ -11,7 +11,7 @@ import { DatesLocaleProvider } from '@/components/layout/DatesLocaleProvider';
 import { theme } from '@/theme/theme';
 
 export const metadata: Metadata = {
-  title: 'Gestão de Escolas',
+  title: { default: 'Gestão de Escolas', template: '%s · Gestão de Escolas' },
   description: 'Gestão de alunos, turmas e mensalidades para escolas de atividades físicas.',
 };
 

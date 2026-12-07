@@ -1,0 +1,18 @@
+.marca {
+  font-weight: 700;
+  font-size: var(--mantine-font-size-lg);
+  color: var(--mantine-primary-color-filled);
+}
+
+.navLink {
+  border-radius: var(--mantine-radius-md);
+  margin-bottom: calc(var(--mantine-spacing-xs) / 4);
+}
+
+.navLink[data-active] {
+  font-weight: 600;
+}
+
+.main {
+  background-color: light-dark(var(--mantine-color-gray-0), var(--mantine-color-dark-8));
+}

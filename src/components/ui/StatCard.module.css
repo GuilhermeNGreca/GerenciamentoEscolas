@@ -1,0 +1,14 @@
+.card {
+  height: 100%;
+}
+
+.titulo {
+  letter-spacing: 0.04em;
+}
+
+.valor {
+  margin-top: var(--mantine-spacing-xs);
+  font-size: var(--mantine-h3-font-size);
+  font-weight: 700;
+  line-height: 1.2;
+}
