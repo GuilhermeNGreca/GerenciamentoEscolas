@@ -1,0 +1,8 @@
+.texto {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.valor {
+  white-space: nowrap;
+}

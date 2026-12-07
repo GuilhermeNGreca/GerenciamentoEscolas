@@ -158,6 +158,8 @@ Playwright sobe o próprio servidor na porta 3000 e lê dele o código de acesso
 5. o dono cria uma turma com modalidade nova e horário (com aviso de conflito do professor),
    matricula um aluno nela e não consegue desativá-la com aluno matriculado;
 6. o professor vê só as próprias turmas, sem editar, e não abre turma de outro professor.
+7. o dono gera as mensalidades do mês seguinte, registra um pagamento em Pix e o responsável
+   vê a mensalidade como paga no portal (as cobranças criadas são apagadas no fim).
 
 Se algum falhar, o relatório fica em `playwright-report/` (`pnpm exec playwright show-report`).
 

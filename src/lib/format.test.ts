@@ -100,3 +100,9 @@ describe('formatarHora', () => {
     expect(formatarHora('09:30')).toBe('09:30');
   });
 });
+
+it('formatarMes', async () => {
+  const { formatarMes } = await import('./format');
+  expect(formatarMes('2026-12')).toBe('dez/2026');
+  expect(formatarMes('2027-01-01')).toBe('jan/2027');
+});

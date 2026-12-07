@@ -1,6 +1,8 @@
 import { Alert, Badge, Button, Group, Paper, SimpleGrid, Stack, Text, Title } from '@mantine/core';
 import { IconFirstAidKit, IconPencil } from '@tabler/icons-react';
 
+import { CobrancasLista } from '@/features/cobrancas/components/CobrancasLista';
+import type { CobrancaDoPainel } from '@/features/cobrancas/types';
 import type { AlunoDetalhe, MatriculaDoAluno } from '@/features/alunos/types';
 import { MatriculaAcoes } from '@/features/matriculas/components/MatriculaAcoes';
 import { MatricularButton } from '@/features/matriculas/components/MatricularButton';
@@ -67,9 +69,14 @@ function MatriculaItem({ matricula }: { matricula: MatriculaDoAluno }) {
   );
 }
 
-type AlunoFichaProps = { aluno: AlunoDetalhe; opcoesDeMatricula: OpcoesDeMatricula; hoje: string };
+type AlunoFichaProps = {
+  aluno: AlunoDetalhe;
+  opcoesDeMatricula: OpcoesDeMatricula;
+  cobrancas: CobrancaDoPainel[];
+  hoje: string;
+};
 
-export function AlunoFicha({ aluno, opcoesDeMatricula, hoje }: AlunoFichaProps) {
+export function AlunoFicha({ aluno, opcoesDeMatricula, cobrancas, hoje }: AlunoFichaProps) {
   const { responsavel } = aluno;
   const nascimento = aluno.dataNascimento
     ? `${formatarData(aluno.dataNascimento)} (${calcularIdade(aluno.dataNascimento, hoje)} anos)`
@@ -174,6 +181,20 @@ export function AlunoFicha({ aluno, opcoesDeMatricula, hoje }: AlunoFichaProps) 
               <MatriculaItem key={matricula.id} matricula={matricula} />
             ))
           )}
+        </Stack>
+      </Paper>
+
+      <Paper withBorder p="md">
+        <Stack gap="sm">
+          <Title order={3} size="h4">
+            Mensalidades
+          </Title>
+          <CobrancasLista
+            cobrancas={cobrancas}
+            hoje={hoje}
+            mostrarAluno={false}
+            mensagemVazia="Nenhuma cobrança ainda."
+          />
         </Stack>
       </Paper>
     </Stack>

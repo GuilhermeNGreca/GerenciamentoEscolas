@@ -4,6 +4,7 @@ import { z } from 'zod';
 
 import { AlunoFicha } from '@/features/alunos/components/AlunoFicha';
 import { obterAlunoDetalhe } from '@/features/alunos/queries';
+import { listarCobrancasDoAluno } from '@/features/cobrancas/painel';
 import { obterOpcoesDeMatricula } from '@/features/matriculas/queries';
 import { consultarComoUsuario, exigirPapel } from '@/lib/auth/sessao';
 import { hojeEmSaoPaulo } from '@/lib/datas';
@@ -18,13 +19,22 @@ export default async function AlunoPage({ params }: PageProps<'/painel/alunos/[i
     notFound();
   }
 
-  const { aluno, opcoesDeMatricula } = await consultarComoUsuario(async (tx) => ({
+  const hoje = hojeEmSaoPaulo();
+  const { aluno, opcoesDeMatricula, cobrancas } = await consultarComoUsuario(async (tx) => ({
     aluno: await obterAlunoDetalhe(tx, escola.id, id),
     opcoesDeMatricula: await obterOpcoesDeMatricula(tx, escola.id),
+    cobrancas: await listarCobrancasDoAluno(tx, escola.id, id, hoje),
   }));
   if (!aluno) {
     notFound();
   }
 
-  return <AlunoFicha aluno={aluno} opcoesDeMatricula={opcoesDeMatricula} hoje={hojeEmSaoPaulo()} />;
+  return (
+    <AlunoFicha
+      aluno={aluno}
+      opcoesDeMatricula={opcoesDeMatricula}
+      cobrancas={cobrancas}
+      hoje={hoje}
+    />
+  );
 }

@@ -111,6 +111,9 @@ test('professor vê só as próprias turmas e não edita', async ({ page }) => {
   await expect(page.getByText('Futebol Sub-13')).toBeVisible();
   await expect(page.getByText('Ballet Infantil')).toHaveCount(0);
   await expect(page.getByRole('link', { name: 'Nova turma' })).toHaveCount(0);
+  // O menu do professor só tem o que ele pode abrir.
+  await expect(page.getByRole('link', { name: 'Financeiro' })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Alunos' })).toHaveCount(0);
 
   await page.getByText('Futebol Sub-9').click();
   await expect(page.getByRole('heading', { name: 'Futebol Sub-9', level: 2 })).toBeVisible();

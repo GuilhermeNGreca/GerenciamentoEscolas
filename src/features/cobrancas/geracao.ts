@@ -104,3 +104,12 @@ export function cobrancasAGerar(
     return cobranca ? [cobranca] : [];
   });
 }
+
+/** Mês anterior e seguinte de um mês AAAA-MM. */
+export function mesesVizinhos(mes: string): { anterior: string; seguinte: string } {
+  const data = dayjs(`${mes}-01`);
+  return {
+    anterior: data.subtract(1, 'month').format('YYYY-MM'),
+    seguinte: data.add(1, 'month').format('YYYY-MM'),
+  };
+}

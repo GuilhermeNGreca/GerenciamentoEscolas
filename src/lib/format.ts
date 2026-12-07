@@ -78,3 +78,24 @@ export function formatarDiaSemana(dia: number): string {
 export function formatarHora(hora: string): string {
   return hora.slice(0, 5);
 }
+
+const MESES_CURTOS = [
+  'jan',
+  'fev',
+  'mar',
+  'abr',
+  'mai',
+  'jun',
+  'jul',
+  'ago',
+  'set',
+  'out',
+  'nov',
+  'dez',
+];
+
+/** "2026-12" ou "2026-12-01" → "dez/2026". */
+export function formatarMes(mes: string): string {
+  const [ano, numero] = mes.split('-');
+  return `${MESES_CURTOS[Number(numero) - 1] ?? '?'}/${ano}`;
+}
