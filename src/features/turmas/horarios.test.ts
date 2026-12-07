@@ -69,3 +69,13 @@ describe('formatarHorarios', () => {
     expect(formatarHorarios([])).toBe('Sem horário definido');
   });
 });
+
+it('formatarFaixaEtaria e formatarOcupacao', async () => {
+  const { formatarFaixaEtaria, formatarOcupacao } = await import('@/features/turmas/horarios');
+  expect(formatarFaixaEtaria(3, 6)).toBe('3 a 6 anos');
+  expect(formatarFaixaEtaria(18, null)).toBe('A partir de 18 anos');
+  expect(formatarFaixaEtaria(null, 10)).toBe('Até 10 anos');
+  expect(formatarFaixaEtaria(null, null)).toBeNull();
+  expect(formatarOcupacao(12, 15)).toBe('12/15 vagas');
+  expect(formatarOcupacao(1, null)).toBe('1 aluno');
+});

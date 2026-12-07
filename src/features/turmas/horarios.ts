@@ -72,3 +72,17 @@ export function formatarHorarios(horarios: readonly Horario[]): string {
     })
     .join(' · ');
 }
+
+/** "3 a 6 anos", "A partir de 18 anos", "Até 10 anos" ou null quando não há faixa. */
+export function formatarFaixaEtaria(minima: number | null, maxima: number | null): string | null {
+  if (minima !== null && maxima !== null) return `${minima} a ${maxima} anos`;
+  if (minima !== null) return `A partir de ${minima} anos`;
+  if (maxima !== null) return `Até ${maxima} anos`;
+  return null;
+}
+
+/** "12/15 vagas" ou "12 alunos" (sem limite). */
+export function formatarOcupacao(ocupacao: number, capacidade: number | null): string {
+  if (capacidade === null) return `${ocupacao} ${ocupacao === 1 ? 'aluno' : 'alunos'}`;
+  return `${ocupacao}/${capacidade} vagas`;
+}

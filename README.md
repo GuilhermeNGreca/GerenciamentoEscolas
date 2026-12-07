@@ -155,6 +155,9 @@ Playwright sobe o próprio servidor na porta 3000 e lê dele o código de acesso
 3. a responsável tenta abrir `/painel` e é bloqueada.
 4. o dono cadastra um aluno com responsável novo, matricula, pausa e reativa, e esse responsável
    entra no portal e vê o horário do aluno (os dados criados são apagados no fim).
+5. o dono cria uma turma com modalidade nova e horário (com aviso de conflito do professor),
+   matricula um aluno nela e não consegue desativá-la com aluno matriculado;
+6. o professor vê só as próprias turmas, sem editar, e não abre turma de outro professor.
 
 Se algum falhar, o relatório fica em `playwright-report/` (`pnpm exec playwright show-report`).
 

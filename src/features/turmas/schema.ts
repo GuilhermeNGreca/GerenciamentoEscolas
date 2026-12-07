@@ -14,8 +14,8 @@ const horarioSchema = z
       .nullable()
       .refine((valor) => valor !== null && /^[0-6]$/.test(valor), 'Escolha o dia.')
       .transform(Number),
-    horaInicio: z.string().regex(HORA, 'Informe o início (ex.: 15:00).'),
-    horaFim: z.string().regex(HORA, 'Informe o fim (ex.: 16:00).'),
+    horaInicio: z.string().regex(HORA, 'Informe o início.'),
+    horaFim: z.string().regex(HORA, 'Informe o fim.'),
   })
   // A ordem só é conferida quando as duas horas são válidas (evita dois erros no mesmo horário).
   .refine((h) => !HORA.test(h.horaInicio) || !HORA.test(h.horaFim) || h.horaFim > h.horaInicio, {
