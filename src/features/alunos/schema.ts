@@ -13,7 +13,7 @@ const nome = z
   .min(3, 'Informe o nome completo.')
   .max(120, 'O nome pode ter no máximo 120 caracteres.');
 
-function textoOpcional(maximo: number) {
+export function textoOpcional(maximo: number) {
   return z
     .string()
     .trim()
@@ -21,7 +21,7 @@ function textoOpcional(maximo: number) {
     .transform((valor) => (valor === '' ? null : valor));
 }
 
-const celularObrigatorio = z.string().transform((valor, ctx) => {
+export const celularObrigatorio = z.string().transform((valor, ctx) => {
   if (valor.trim() === '') {
     ctx.addIssue({ code: 'custom', message: 'Informe o celular com DDD.' });
     return z.NEVER;

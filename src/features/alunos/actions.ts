@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { z } from 'zod';
 
+import { alterarEtapa } from '@/features/leads/cadastro';
 import { garantirContaDoPortal } from '@/lib/auth/contasPortal';
 import { consultarComoUsuario, exigirPapel } from '@/lib/auth/sessao';
 import { hojeEmSaoPaulo } from '@/lib/datas';
@@ -22,18 +23,29 @@ function atualizarTelas(alunoId?: string) {
   if (alunoId) revalidatePath(`/painel/alunos/${alunoId}`);
 }
 
-export async function criarAlunoAction(entrada: unknown): Promise<ResultadoFormulario> {
+/** `leadId`: quando o cadastro vem de "Converter em aluno", o lead passa a "matriculado". */
+export async function criarAlunoAction(
+  entrada: unknown,
+  leadId?: unknown,
+): Promise<ResultadoFormulario> {
   const { escola } = await exigirPapel(GESTAO);
   const dados = alunoFormSchema.safeParse(entrada);
   if (!dados.success) return resultadoDaValidacao(dados.error.issues);
+  const lead = leadId === undefined ? null : idSchema.safeParse(leadId);
+  if (lead && !lead.success) return { ok: false, erro: 'Lead não encontrado.' };
 
   let alunoId: string;
   try {
-    alunoId = await consultarComoUsuario((tx) => criarAluno(tx, escola.id, dados.data, deps));
+    alunoId = await consultarComoUsuario(async (tx) => {
+      const id = await criarAluno(tx, escola.id, dados.data, deps);
+      if (lead) await alterarEtapa(tx, escola.id, lead.data, 'matriculado');
+      return id;
+    });
   } catch (erro) {
     return resultadoDoErro(erro, 'Falha ao cadastrar aluno');
   }
   atualizarTelas();
+  if (lead) revalidatePath('/painel/leads');
   redirect(`/painel/alunos/${alunoId}`);
 }
 

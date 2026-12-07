@@ -62,8 +62,22 @@ export const leads = pgTable(
     origem: text('origem'),
     status: statusLead('status').notNull().default('novo'),
     dataAulaExperimental: timestamp('data_aula_experimental', { withTimezone: true }),
+    /** Turma escolhida no mini-site (opcional). */
+    turmaInteresseId: uuid('turma_interesse_id'),
+    /** Mensagem do visitante ou anotações da escola. */
+    observacoes: text('observacoes'),
+    /** Quando a pessoa aceitou ser contatada (LGPD). Null em leads cadastrados pela escola. */
+    consentimentoEm: timestamp('consentimento_em', { withTimezone: true }),
   },
-  (t) => [index('leads_escola_id_status_idx').on(t.escolaId, t.status)],
+  (t) => [
+    index('leads_escola_id_status_idx').on(t.escolaId, t.status),
+    index('leads_escola_id_telefone_idx').on(t.escolaId, t.telefone),
+    foreignKey({
+      name: 'leads_turma_interesse_fk',
+      columns: [t.escolaId, t.turmaInteresseId],
+      foreignColumns: [turmas.escolaId, turmas.id],
+    }),
+  ],
 );
 
 export const avisos = pgTable(
