@@ -11,3 +11,44 @@ export type AlunoResumo = {
   vencimento: string | null;
   status: StatusFinanceiro;
 };
+
+export type StatusMatricula = 'ativa' | 'pausada' | 'cancelada';
+
+export type MatriculaDoAluno = {
+  id: string;
+  status: StatusMatricula;
+  diaVencimento: number;
+  descontoCentavos: number;
+  dataInicio: string;
+  dataFim: string | null;
+  turma: { id: string; nome: string };
+  plano: { nome: string; valorCentavos: number; periodicidade: string };
+};
+
+export type ResponsavelDoAluno = {
+  id: string;
+  nome: string;
+  telefone: string | null;
+  email: string | null;
+  cpf: string | null;
+  temAcessoAoPortal: boolean;
+};
+
+export type AlunoDetalhe = {
+  id: string;
+  nome: string;
+  dataNascimento: string | null;
+  telefone: string | null;
+  observacoesSaude: string | null;
+  nivel: { id: string; nome: string; modalidade: string } | null;
+  temAcessoAoPortal: boolean;
+  responsavel: ResponsavelDoAluno | null;
+  matriculas: MatriculaDoAluno[];
+  situacao: { status: StatusFinanceiro; vencimento: string | null };
+};
+
+export type OpcoesDoCadastro = {
+  niveis: { id: string; nome: string; modalidade: string }[];
+  /** Para escolher responsável já cadastrado: só o final do celular, para diferenciar homônimos. */
+  responsaveis: { id: string; nome: string; finalCelular: string | null }[];
+};
