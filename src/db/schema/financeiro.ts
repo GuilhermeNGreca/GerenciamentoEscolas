@@ -10,6 +10,7 @@ import {
   text,
   timestamp,
   unique,
+  uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
 
@@ -92,6 +93,8 @@ export const cobrancas = pgTable(
     descricao: text('descricao').notNull(),
     valorCentavos: integer('valor_centavos').notNull(),
     vencimento: date('vencimento').notNull(),
+    /** Mês a que a cobrança se refere, sempre no dia 1 (ex.: 2026-12-01). */
+    competencia: date('competencia').notNull(),
     status: statusCobranca('status').notNull().default('pendente'),
     pagoEm: timestamp('pago_em', { withTimezone: true }),
     metodo: metodoPagamento('metodo'),
@@ -102,6 +105,10 @@ export const cobrancas = pgTable(
     index('cobrancas_escola_id_status_vencimento_idx').on(t.escolaId, t.status, t.vencimento),
     index('cobrancas_matricula_id_idx').on(t.matriculaId),
     index('cobrancas_aluno_id_idx').on(t.alunoId),
+    // Uma cobrança por matrícula e mês; a cancelada libera o mês para gerar outra.
+    uniqueIndex('cobrancas_matricula_competencia_idx')
+      .on(t.matriculaId, t.competencia)
+      .where(sql`${t.status} <> 'cancelada'`),
     foreignKey({
       name: 'cobrancas_matricula_fk',
       columns: [t.escolaId, t.matriculaId],
@@ -113,6 +120,7 @@ export const cobrancas = pgTable(
       foreignColumns: [alunos.escolaId, alunos.id],
     }),
     check('cobrancas_valor_centavos_check', sql`${t.valorCentavos} >= 0`),
+    check('cobrancas_competencia_check', sql`extract(day from ${t.competencia}) = 1`),
     check('cobrancas_pago_em_check', sql`${t.status} <> 'paga' or ${t.pagoEm} is not null`),
   ],
 );

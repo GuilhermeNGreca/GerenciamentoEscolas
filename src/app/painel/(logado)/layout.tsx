@@ -11,7 +11,11 @@ export default async function PainelLogadoLayout({ children }: LayoutProps<'/pai
   }
 
   return (
-    <PainelShell nomeEscola={escolaAtual.escola.nome} nomeUsuario={escolaAtual.nomeMembro}>
+    <PainelShell
+      papel={escolaAtual.papel}
+      nomeEscola={escolaAtual.escola.nome}
+      nomeUsuario={escolaAtual.nomeMembro}
+    >
       {children}
     </PainelShell>
   );

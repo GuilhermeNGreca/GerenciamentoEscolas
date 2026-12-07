@@ -19,14 +19,22 @@ import { sairDoPainel } from '@/features/auth/actions';
 
 import classes from './PainelShell.module.css';
 
+type PapelMembro = 'dono' | 'gestor' | 'professor';
+
+// O professor vê só o que pode abrir; as outras páginas exigem dono ou gestor.
 const links = [
-  { href: '/painel', rotulo: 'Início', Icone: IconHome },
-  { href: '/painel/alunos', rotulo: 'Alunos', Icone: IconUsers },
-  { href: '/painel/turmas', rotulo: 'Turmas', Icone: IconCalendarEvent },
-  { href: '/painel/financeiro', rotulo: 'Financeiro', Icone: IconCash },
-  { href: '/painel/leads', rotulo: 'Leads', Icone: IconUserPlus },
-  { href: '/painel/avisos', rotulo: 'Avisos', Icone: IconSpeakerphone },
-  { href: '/painel/configuracoes', rotulo: 'Configurações', Icone: IconSettings },
+  { href: '/painel', rotulo: 'Início', Icone: IconHome, doProfessor: true },
+  { href: '/painel/alunos', rotulo: 'Alunos', Icone: IconUsers, doProfessor: false },
+  { href: '/painel/turmas', rotulo: 'Turmas', Icone: IconCalendarEvent, doProfessor: true },
+  { href: '/painel/financeiro', rotulo: 'Financeiro', Icone: IconCash, doProfessor: false },
+  { href: '/painel/leads', rotulo: 'Leads', Icone: IconUserPlus, doProfessor: false },
+  { href: '/painel/avisos', rotulo: 'Avisos', Icone: IconSpeakerphone, doProfessor: true },
+  {
+    href: '/painel/configuracoes',
+    rotulo: 'Configurações',
+    Icone: IconSettings,
+    doProfessor: false,
+  },
 ] as const;
 
 function estaAtivo(pathname: string, href: string): boolean {
@@ -37,12 +45,14 @@ function estaAtivo(pathname: string, href: string): boolean {
 }
 
 type PainelShellProps = {
+  papel: PapelMembro;
   nomeEscola: string;
   nomeUsuario: string;
   children: React.ReactNode;
 };
 
-export function PainelShell({ nomeEscola, nomeUsuario, children }: PainelShellProps) {
+export function PainelShell({ papel, nomeEscola, nomeUsuario, children }: PainelShellProps) {
+  const linksVisiveis = papel === 'professor' ? links.filter((link) => link.doProfessor) : links;
   const [menuAberto, { toggle, close }] = useDisclosure();
   const pathname = usePathname();
 
@@ -84,7 +94,7 @@ export function PainelShell({ nomeEscola, nomeUsuario, children }: PainelShellPr
       </AppShell.Header>
 
       <AppShell.Navbar p="sm" aria-label="Menu principal">
-        {links.map(({ href, rotulo, Icone }) => {
+        {linksVisiveis.map(({ href, rotulo, Icone }) => {
           const ativo = estaAtivo(pathname, href);
           return (
             <NavLink

@@ -113,8 +113,8 @@ async function criarEscola(sql: Sql, nome: string) {
       insert into matriculas (escola_id, aluno_id, turma_id, plano_id, dia_vencimento, data_inicio)
       values (${escolaId}, ${aluno!.id}, ${turmaId}, ${plano!.id}, 10, '2026-01-01') returning id`;
     await sql`
-      insert into cobrancas (escola_id, matricula_id, aluno_id, descricao, valor_centavos, vencimento)
-      values (${escolaId}, ${matricula!.id}, ${aluno!.id}, 'Mensalidade', 15000, '2026-12-10')`;
+      insert into cobrancas (escola_id, matricula_id, aluno_id, descricao, valor_centavos, vencimento, competencia)
+      values (${escolaId}, ${matricula!.id}, ${aluno!.id}, 'Mensalidade', 15000, '2026-12-10', '2026-12-01')`;
     return aluno!.id;
   };
 

@@ -524,6 +524,7 @@ async function popular(tx: Tx) {
         descricao: `Mensalidade ${plano.nome.replace(' mensal', '')} ${mes.format('MM/YYYY')}`,
         valorCentavos: plano.valorCentavos - matricula.descontoCentavos,
         vencimento: vencimento.format('YYYY-MM-DD'),
+        competencia: mes.startOf('month').format('YYYY-MM-DD'),
         status,
         pagoEm: pagoEm && pagoEm.isAfter(dayjs()) ? dayjs().toDate() : (pagoEm?.toDate() ?? null),
         metodo: pagou ? escolher(metodos) : null,
