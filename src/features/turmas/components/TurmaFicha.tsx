@@ -83,9 +83,15 @@ function AlunoItem({
   );
 }
 
-type TurmaFichaProps = { turma: TurmaDetalhe; podeGerenciar: boolean; hoje: string };
+type TurmaFichaProps = {
+  turma: TurmaDetalhe;
+  podeGerenciar: boolean;
+  hoje: string;
+  /** Seção de avisos da turma, montada pela página. */
+  avisos?: React.ReactNode;
+};
 
-export function TurmaFicha({ turma, podeGerenciar, hoje }: TurmaFichaProps) {
+export function TurmaFicha({ turma, podeGerenciar, hoje, avisos }: TurmaFichaProps) {
   const faixaEtaria = formatarFaixaEtaria(turma.faixaEtariaMin, turma.faixaEtariaMax);
   const comSaude = turma.alunos.filter((aluno) => aluno.observacoesSaude).length;
 
@@ -176,6 +182,8 @@ export function TurmaFicha({ turma, podeGerenciar, hoje }: TurmaFichaProps) {
           )}
         </Stack>
       </Paper>
+
+      {avisos}
     </Stack>
   );
 }

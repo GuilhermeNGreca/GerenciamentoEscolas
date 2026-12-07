@@ -162,6 +162,8 @@ Playwright sobe o próprio servidor na porta 3000 e lê dele o código de acesso
    vê a mensalidade como paga no portal (as cobranças criadas são apagadas no fim).
 8. um visitante pede aula experimental no mini-site (360px); o dono agenda a aula e converte
    o lead em aluno (lead, aluno, responsável e conta são apagados no fim).
+9. o dono e o professor publicam avisos; a responsável vê só os das turmas dos filhos
+   (os avisos criados são apagados no fim).
 
 Se algum falhar, o relatório fica em `playwright-report/` (`pnpm exec playwright show-report`).
 
