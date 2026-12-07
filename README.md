@@ -100,3 +100,45 @@ computador). Duas opções:
 - **Android ou iPhone, por um túnel HTTPS** (ex.: Cloudflare Tunnel ou ngrok apontando para a
   porta 3000): abra a URL `https://…/painel`. No Android, menu ⋮ → **Instalar app**; no iPhone
   (Safari), **Compartilhar** → **Adicionar à Tela de Início**.
+
+## Integrações (pagamentos e WhatsApp)
+
+As duas integrações ficam atrás de **interfaces**. Hoje só existem implementações **fake**, que
+não chamam nenhuma API real e se recusam a rodar em produção.
+
+### Pagamentos (`src/lib/pagamentos/`)
+
+- `tipos.ts`: interface `ProvedorPagamentos` (criar cliente, criar/consultar/cancelar cobrança e
+  traduzir o webhook). Valores sempre em **centavos**.
+- `fake.ts`: guarda tudo em memória, gera um Pix "copia e cola" no formato BR Code com chave
+  inexistente e tem `simularPagamento(idExterno)`, que devolve o corpo do webhook.
+- `asaas.ts`: vazio, com o passo a passo para implementar o Asaas.
+- `index.ts`: `obterProvedorPagamentos()`, escolhido por `PAGAMENTOS_PROVEDOR`.
+
+**Webhook:** `POST /api/webhooks/pagamentos`, com o token `PAGAMENTOS_WEBHOOK_TOKEN` no cabeçalho
+`x-webhook-token` (no Asaas será `asaas-access-token`). Ele localiza a cobrança pelo `id_externo`
+e é idempotente: um reenvio responde `ja_processada` sem alterar nada.
+
+| Evento                 | Muda a cobrança de → para                             |
+| ---------------------- | ----------------------------------------------------- |
+| `pagamento_confirmado` | pendente/atrasada → paga (grava `pago_em` e `metodo`) |
+| `cobranca_vencida`     | pendente → atrasada                                   |
+| `cobranca_cancelada`   | pendente/atrasada → cancelada                         |
+
+Para testar à mão, com o `pnpm dev` rodando e uma cobrança com `id_externo = 'pay_fake_teste'`:
+
+```bash
+curl -X POST http://localhost:3000/api/webhooks/pagamentos \
+  -H "x-webhook-token: <PAGAMENTOS_WEBHOOK_TOKEN do .env.local>" \
+  -d '{"evento":"pagamento_confirmado","idExterno":"pay_fake_teste","pagoEm":"2026-12-08T13:00:00Z","metodo":"pix"}'
+```
+
+### WhatsApp (`src/lib/whatsapp/`)
+
+- `tipos.ts`: interface `ProvedorWhatsApp` (mensagem de texto ou de template aprovado).
+- `fake.ts`: não envia nada; registra no console só os 4 últimos dígitos do telefone.
+- `index.ts`: `obterProvedorWhatsApp()`, com o passo a passo para plugar a **API oficial da Meta**.
+  APIs não oficiais são proibidas no projeto.
+
+O código de acesso do portal continua aparecendo no terminal (`src/lib/auth/enviarCodigo.ts`),
+que tem o exemplo de canal que usa o `ProvedorWhatsApp` quando a Meta estiver configurada.

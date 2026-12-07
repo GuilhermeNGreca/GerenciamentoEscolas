@@ -4,9 +4,18 @@
  * Fluxo: o portal chama `signInWithOtp({ phone })`; o Supabase Auth gera o código e chama o hook
  * src/app/api/webhooks/auth/enviar-sms/route.ts, que repassa o código para `enviarCodigo`.
  *
- * ▶ PARA ENVIAR POR WHATSAPP: crie um `CanalDeCodigo` que use o provedor de src/lib/whatsapp
- *   (API oficial da Meta, com template de autenticação aprovado) e devolva-o em
- *   `obterCanalDeCodigo()` no lugar do erro de produção.
+ * ▶ PARA ENVIAR POR WHATSAPP: depois de plugar a API oficial da Meta em src/lib/whatsapp, devolva
+ *   em `obterCanalDeCodigo()` (no lugar do erro de produção) um canal como este:
+ *
+ *     const canalWhatsApp: CanalDeCodigo = {
+ *       nome: 'whatsapp',
+ *       async enviar({ telefone, codigo }) {
+ *         await obterProvedorWhatsApp().enviar({
+ *           tipo: 'template', para: telefone, template: 'codigo_de_acesso',
+ *           idioma: 'pt_BR', parametros: [codigo],
+ *         });
+ *       },
+ *     };
  */
 
 export type DestinoDoCodigo = {
