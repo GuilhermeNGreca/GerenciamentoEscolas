@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
-import { formatarCpf, formatarData, formatarMoeda, formatarTelefone } from '@/lib/format';
+import {
+  formatarCpf,
+  formatarData,
+  formatarDiaSemana,
+  formatarHora,
+  formatarMoeda,
+  formatarTelefone,
+} from '@/lib/format';
 
 // O Intl usa espaço não separável entre "R$" e o valor.
 const NBSP = ' ';
@@ -75,5 +82,21 @@ describe('formatarCpf', () => {
 
   it('devolve sem alteração quando não tem 11 dígitos', () => {
     expect(formatarCpf('1234')).toBe('1234');
+  });
+});
+
+describe('formatarDiaSemana', () => {
+  it('converte o número do dia (0 = domingo)', () => {
+    expect(formatarDiaSemana(0)).toBe('Domingo');
+    expect(formatarDiaSemana(3)).toBe('Quarta');
+    expect(formatarDiaSemana(6)).toBe('Sábado');
+    expect(formatarDiaSemana(7)).toBe('');
+  });
+});
+
+describe('formatarHora', () => {
+  it('remove os segundos', () => {
+    expect(formatarHora('15:00:00')).toBe('15:00');
+    expect(formatarHora('09:30')).toBe('09:30');
   });
 });

@@ -9,6 +9,12 @@ import { formatarData } from '@/lib/format';
 
 import { StatusFinanceiroBadge } from './StatusFinanceiroBadge';
 
+const SEM_VALOR = '—';
+
+function formatarVencimento(vencimento: string | null): string {
+  return vencimento ? formatarData(vencimento) : SEM_VALOR;
+}
+
 /** Busca sem diferenciar maiúsculas nem acentos ("joao" encontra "João"). */
 function normalizar(texto: string): string {
   return texto
@@ -41,7 +47,7 @@ export function AlunosTable({ alunos }: { alunos: AlunoResumo[] }) {
       {alunosFiltrados.length === 0 ? (
         <Paper withBorder p="xl">
           <Text ta="center" c="dimmed">
-            Nenhum aluno encontrado.
+            {alunos.length === 0 ? 'Nenhum aluno cadastrado ainda.' : 'Nenhum aluno encontrado.'}
           </Text>
         </Paper>
       ) : (
@@ -61,8 +67,8 @@ export function AlunosTable({ alunos }: { alunos: AlunoResumo[] }) {
                 {alunosFiltrados.map((aluno) => (
                   <Table.Tr key={aluno.id}>
                     <Table.Td fw={500}>{aluno.nome}</Table.Td>
-                    <Table.Td>{aluno.turma}</Table.Td>
-                    <Table.Td>{formatarData(aluno.vencimento)}</Table.Td>
+                    <Table.Td>{aluno.turma ?? SEM_VALOR}</Table.Td>
+                    <Table.Td>{formatarVencimento(aluno.vencimento)}</Table.Td>
                     <Table.Td>
                       <StatusFinanceiroBadge status={aluno.status} />
                     </Table.Td>
@@ -83,9 +89,9 @@ export function AlunosTable({ alunos }: { alunos: AlunoResumo[] }) {
                   <StatusFinanceiroBadge status={aluno.status} />
                 </Group>
                 <Text size="sm" c="dimmed">
-                  {aluno.turma}
+                  {aluno.turma ?? 'Sem turma'}
                 </Text>
-                <Text size="sm">Vencimento: {formatarData(aluno.vencimento)}</Text>
+                <Text size="sm">Vencimento: {formatarVencimento(aluno.vencimento)}</Text>
               </Card>
             ))}
           </Stack>

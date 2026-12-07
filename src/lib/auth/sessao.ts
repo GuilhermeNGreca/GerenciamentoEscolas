@@ -2,6 +2,8 @@ import { redirect } from 'next/navigation';
 import { cache } from 'react';
 import { z } from 'zod';
 
+import { executarComRls, type TxRls } from '@/db/rls';
+import { obterEscolaDoPortal, type EscolaDoPortal } from '@/features/escolas/queries';
 import { criarClienteServidor } from '@/lib/supabase/server';
 
 export type PapelMembro = 'dono' | 'gestor' | 'professor';
@@ -95,4 +97,25 @@ export const temAcessoAoPortal = cache(async (): Promise<boolean> => {
   const supabase = await criarClienteServidor();
   const { data, error } = await supabase.rpc('escolas_do_usuario');
   return !error && Array.isArray(data) && data.length > 0;
+});
+
+/**
+ * Roda consultas do Drizzle com as permissões (RLS) do usuário logado.
+ * Sem sessão válida, lança erro: as áreas logadas já redirecionam antes de chegar aqui.
+ */
+export async function consultarComoUsuario<T>(consulta: (tx: TxRls) => Promise<T>): Promise<T> {
+  const usuario = await obterUsuarioAtual();
+  if (!usuario) {
+    throw new Error('Sessão expirada. Entre novamente.');
+  }
+  return executarComRls(usuario.id, consulta);
+}
+
+/** Escola do usuário do portal (nome no cabeçalho e filtro das consultas). Cacheado por requisição. */
+export const obterEscolaDoPortalAtual = cache(async (): Promise<EscolaDoPortal | null> => {
+  const usuario = await obterUsuarioAtual();
+  if (!usuario) {
+    return null;
+  }
+  return executarComRls(usuario.id, obterEscolaDoPortal);
 });

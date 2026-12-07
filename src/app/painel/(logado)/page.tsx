@@ -1,15 +1,29 @@
-import { SimpleGrid, Stack, Title } from '@mantine/core';
+import { SimpleGrid, Stack, Text, Title } from '@mantine/core';
 import { IconAlertTriangle, IconCash, IconUserPlus, IconUsers } from '@tabler/icons-react';
 import type { Metadata } from 'next';
 
 import { StatCard } from '@/components/ui/StatCard';
-import { indicadoresFicticios } from '@/features/indicadores/dadosFicticios';
+import { obterIndicadores } from '@/features/indicadores/queries';
+import { consultarComoUsuario, exigirPapel } from '@/lib/auth/sessao';
 import { formatarMoeda } from '@/lib/format';
 
 export const metadata: Metadata = { title: 'Início' };
 
-export default function PainelInicioPage() {
-  const indicadores = indicadoresFicticios;
+export default async function PainelInicioPage() {
+  const { papel, nomeMembro, escola } = await exigirPapel(['dono', 'gestor', 'professor']);
+
+  // Os indicadores são financeiros e de captação: só para a gestão da escola.
+  if (papel === 'professor') {
+    return (
+      <Stack gap="md">
+        <Title order={2}>Olá, {nomeMembro}!</Title>
+        <Text c="dimmed">Use o menu para ver as suas turmas e os avisos.</Text>
+      </Stack>
+    );
+  }
+
+  const indicadores = await consultarComoUsuario((tx) => obterIndicadores(tx, escola.id));
+  const cobrancas = indicadores.cobrancasEmAtraso;
 
   return (
     <Stack gap="md">
@@ -33,11 +47,11 @@ export default function PainelInicioPage() {
           valor={formatarMoeda(indicadores.emAtrasoCentavos)}
           icone={<IconAlertTriangle size={20} stroke={1.5} />}
           cor="red"
-          descricao={`${indicadores.cobrancasEmAtraso} cobranças vencidas`}
+          descricao={`${cobrancas} ${cobrancas === 1 ? 'cobrança vencida' : 'cobranças vencidas'}`}
         />
         <StatCard
           titulo="Novos leads"
-          valor={String(indicadores.novosLeads)}
+          valor={String(indicadores.novosLeadsNoMes)}
           icone={<IconUserPlus size={20} stroke={1.5} />}
           cor="blue"
           descricao="Neste mês"

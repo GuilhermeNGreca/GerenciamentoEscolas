@@ -66,3 +66,15 @@ export function formatarCpf(cpf: string): string {
   }
   return digitos.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, '$1.$2.$3-$4');
 }
+
+const DIAS_DA_SEMANA = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
+
+/** 0 → "Domingo" … 6 → "Sábado". */
+export function formatarDiaSemana(dia: number): string {
+  return DIAS_DA_SEMANA[dia] ?? '';
+}
+
+/** "15:00:00" → "15:00". */
+export function formatarHora(hora: string): string {
+  return hora.slice(0, 5);
+}
