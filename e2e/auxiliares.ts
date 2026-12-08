@@ -81,3 +81,9 @@ export async function entrarNoPortal(page: Page, celular: string, destino = '/po
   await expect(campoDoCodigo(page)).toBeVisible();
   await digitarCodigo(page, await codigoDoTerminal(desde));
 }
+
+/** Na etapa do código, digita o que chegou no e-mail (enviado depois de `desde`). */
+export async function digitarCodigoDoEmail(page: Page, email: string, desde: Date) {
+  await expect(campoDoCodigo(page)).toBeVisible();
+  await digitarCodigo(page, await codigoDoEmail(email, desde));
+}

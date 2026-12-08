@@ -1,3 +1,4 @@
+import { Anchor, Stack, Text } from '@mantine/core';
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 
@@ -31,7 +32,15 @@ export default async function EntrarPainelPage({ searchParams }: PageProps<'/pai
       {usuario ? (
         <SemAcesso area="painel" />
       ) : (
-        <EntrarComCodigoForm tipo="email" proxima={proximaPagina} dica={DICA_LOCAL} />
+        <Stack gap="md">
+          <EntrarComCodigoForm tipo="email" proxima={proximaPagina} dica={DICA_LOCAL} />
+          <Text size="sm" ta="center">
+            Ainda não tem conta?{' '}
+            <Anchor href="/cadastro" size="sm">
+              Cadastre sua escola
+            </Anchor>
+          </Text>
+        </Stack>
       )}
     </TelaDeEntrada>
   );

@@ -6,6 +6,8 @@ import { IconAlertCircle } from '@tabler/icons-react';
 import { useState, useTransition } from 'react';
 
 import {
+  confirmarEmailDoCadastro,
+  enviarCodigoDeCadastro,
   enviarCodigoPorEmail,
   enviarCodigoPorTelefone,
   entrarComCodigoDoEmail,
@@ -19,6 +21,8 @@ type EntrarComCodigoFormProps = {
   proxima?: string;
   /** Dica mostrada abaixo do formulário (ex.: onde ver o código no ambiente local). */
   dica?: React.ReactNode;
+  /** Cadastro de escola nova: cria a conta e, confirmado o e-mail, segue para os dados da escola. */
+  cadastro?: boolean;
 };
 
 const textos = {
@@ -40,7 +44,12 @@ const textos = {
   },
 } as const;
 
-export function EntrarComCodigoForm({ tipo, proxima, dica }: EntrarComCodigoFormProps) {
+export function EntrarComCodigoForm({
+  tipo,
+  proxima,
+  dica,
+  cadastro = false,
+}: EntrarComCodigoFormProps) {
   const texto = textos[tipo];
   const [etapa, setEtapa] = useState<'identificacao' | 'codigo'>('identificacao');
   const [codigo, setCodigo] = useState('');
@@ -71,13 +80,18 @@ export function EntrarComCodigoForm({ tipo, proxima, dica }: EntrarComCodigoForm
     setAviso(null);
     iniciarTransicao(async () => {
       const dados = { [tipo]: identificador() };
-      const resultado =
-        tipo === 'email' ? await enviarCodigoPorEmail(dados) : await enviarCodigoPorTelefone(dados);
+      const resultado = cadastro
+        ? await enviarCodigoDeCadastro(dados)
+        : tipo === 'email'
+          ? await enviarCodigoPorEmail(dados)
+          : await enviarCodigoPorTelefone(dados);
       tratar(resultado, () => {
         setCodigo('');
         setEtapa('codigo');
         setAviso(
-          `Se ${texto.enviadoPara} estiver cadastrado, você vai receber um código de 6 números.`,
+          cadastro
+            ? 'Enviamos um código de 6 números para o seu e-mail.'
+            : `Se ${texto.enviadoPara} estiver cadastrado, você vai receber um código de 6 números.`,
         );
       });
     });
@@ -86,8 +100,9 @@ export function EntrarComCodigoForm({ tipo, proxima, dica }: EntrarComCodigoForm
   function entrar(codigoDigitado: string) {
     iniciarTransicao(async () => {
       const dados = { [tipo]: identificador(), codigo: codigoDigitado, proxima };
-      const resultado =
-        tipo === 'email'
+      const resultado = cadastro
+        ? await confirmarEmailDoCadastro(dados)
+        : tipo === 'email'
           ? await entrarComCodigoDoEmail(dados)
           : await entrarComCodigoDoTelefone(dados);
       tratar(resultado);
@@ -149,7 +164,7 @@ export function EntrarComCodigoForm({ tipo, proxima, dica }: EntrarComCodigoForm
               />
             </Stack>
             <Button type="submit" loading={pendente} disabled={codigo.length !== 6} fullWidth>
-              Entrar
+              {cadastro ? 'Continuar' : 'Entrar'}
             </Button>
             <Group justify="space-between">
               <Anchor

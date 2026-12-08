@@ -1,0 +1,8 @@
+/* Campo anti-robô: fora da tela, mas presente no HTML. */
+.campoOculto {
+  position: absolute;
+  left: -10000px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}

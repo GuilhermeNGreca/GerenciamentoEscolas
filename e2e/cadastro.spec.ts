@@ -1,101 +1,85 @@
-import { randomInt } from 'node:crypto';
 import { existsSync } from 'node:fs';
 
 import { expect, test } from '@playwright/test';
 import postgres from 'postgres';
 
-import { DONO, entrarNoPainel, entrarNoPortal } from './auxiliares';
+import { digitarCodigoDoEmail } from './auxiliares';
 
 if (!process.env.DATABASE_URL && existsSync('.env.local')) {
   process.loadEnvFile('.env.local');
 }
 
-// Dados únicos por execução; o afterAll apaga tudo o que o teste criou no banco local.
-const sufixo = randomInt(1000, 9999);
-const ALUNO = `Aluno Teste ${sufixo}`;
-const RESPONSAVEL = `Responsável Teste ${sufixo}`;
-const CELULAR = `3597${String(randomInt(0, 1e7)).padStart(7, '0')}`;
-const CELULAR_FORMATADO = `(${CELULAR.slice(0, 2)}) ${CELULAR.slice(2, 7)}-${CELULAR.slice(7)}`;
+const EMAIL = 'marina.e2e@studio.test';
+const ENDERECO = 'studio-danca-livre-e2e';
 
-test.afterAll(async () => {
+/** Apaga a escola criada pelo teste e a conta de login. */
+async function limpar() {
   const sql = postgres(process.env.DATABASE_URL!, { prepare: false, max: 1, onnotice: () => {} });
   try {
-    await sql.begin(async (tx) => {
-      const alunos = await tx<{ id: string }[]>`select id from alunos where nome = ${ALUNO}`;
-      const ids = alunos.map((a) => a.id);
-      if (ids.length) {
-        await tx`delete from matriculas where aluno_id in ${tx(ids)}`;
-        await tx`delete from alunos where id in ${tx(ids)}`;
+    const [escola] = await sql<{ id: string }[]>`select id from escolas where slug = ${ENDERECO}`;
+    if (escola) {
+      for (const tabela of ['planos', 'modalidades', 'membros_escola']) {
+        await sql`delete from ${sql(tabela)} where escola_id = ${escola.id}`;
       }
-      await tx`delete from responsaveis where nome = ${RESPONSAVEL}`;
-      await tx`delete from auth.users where phone = ${`55${CELULAR}`}`;
-    });
+      await sql`delete from escolas where id = ${escola.id}`;
+    }
+    await sql`delete from auth.users where email = ${EMAIL}`;
   } finally {
     await sql.end();
   }
-});
+}
 
-test('dono cadastra aluno com responsável novo, matricula, e o responsável vê no portal', async ({
+test.beforeAll(limpar);
+test.afterAll(limpar);
+
+test('escola nova se cadastra pela landing e chega ao painel com os primeiros passos', async ({
   page,
-  browser,
 }) => {
-  await entrarNoPainel(page, DONO, '/painel/alunos');
-  await page.getByRole('link', { name: 'Novo aluno' }).click();
-  await expect(page.getByRole('heading', { name: 'Novo aluno' })).toBeVisible();
+  await page.setViewportSize({ width: 360, height: 780 });
+  await page.goto('/');
+  await page.getByRole('link', { name: 'Criar minha escola' }).click();
+  await expect(page.getByRole('heading', { name: 'Cadastre sua escola' })).toBeVisible();
 
-  // Validação no próprio formulário, antes de ir ao servidor.
-  await page.getByRole('button', { name: 'Cadastrar aluno' }).click();
-  await expect(page.getByText('Informe o nome completo.')).toBeVisible();
+  await page.waitForLoadState('networkidle');
+  const campoEmail = page.getByLabel('E-mail');
+  await expect(async () => {
+    await campoEmail.fill(EMAIL);
+    await expect(campoEmail).toHaveValue(EMAIL);
+  }).toPass();
+  const desde = new Date(Date.now() - 2_000);
+  await page.getByRole('button', { name: 'Enviar código' }).click();
+  await digitarCodigoDoEmail(page, EMAIL, desde);
 
-  await page.getByLabel('Nome completo').fill(ALUNO);
-  await page.getByLabel('Nome do responsável').fill(RESPONSAVEL);
-  // O asterisco de obrigatório faz parte do rótulo ("Celular *"); não confundir com "Celular do aluno".
-  await page.getByRole('textbox', { name: /^Celular\s*\*?$/ }).fill(CELULAR_FORMATADO);
-  await page.getByRole('button', { name: 'Cadastrar aluno' }).click();
+  await expect(page.getByRole('heading', { name: 'Dados da escola' })).toBeVisible();
+  await page.waitForLoadState('networkidle');
+  const preencher = async (rotulo: string, valor: string) => {
+    const campo = page.getByRole('textbox', { name: rotulo });
+    await expect(async () => {
+      await campo.fill(valor);
+      await expect(campo).toHaveValue(valor);
+    }).toPass();
+  };
+  await preencher('Seu nome', 'Marina Duarte');
+  await preencher('Nome da escola', 'Studio Dança Livre E2E');
+  // O endereço acompanha o nome.
+  await expect(page.getByRole('textbox', { name: 'Endereço do mini-site' })).toHaveValue(ENDERECO);
+  await preencher('WhatsApp da escola', '(35) 97777-6666');
+  await preencher('Cidade', 'Itajubá');
+  await page.getByRole('combobox', { name: 'Estado' }).fill('MG');
+  await page.getByRole('option', { name: 'MG' }).click();
+  await preencher('Modalidade principal', 'Dança contemporânea');
+  await page.getByRole('textbox', { name: 'Valor por mês' }).fill('160');
+  await page.getByRole('button', { name: 'Criar minha escola' }).click();
 
-  await expect(page).toHaveURL(/\/painel\/alunos\/[0-9a-f-]{36}$/);
-  await expect(page.getByRole('heading', { name: ALUNO, level: 2 })).toBeVisible();
-  await expect(page.getByText(RESPONSAVEL)).toBeVisible();
-  await expect(page.getByText('Acessa o portal')).toBeVisible();
-  await expect(page.getByText('Nenhuma matrícula ainda.')).toBeVisible();
+  await expect(page).toHaveURL(/\/painel$/);
+  await expect(page.getByText('Studio Dança Livre E2E').first()).toBeVisible();
+  const passos = page.getByLabel('Primeiros passos');
+  await expect(passos).toContainText('0 de 4');
+  await expect(passos.getByRole('link', { name: 'Criar turma' })).toBeVisible();
 
-  // Matrícula
-  await page.getByRole('button', { name: 'Matricular' }).click();
-  const modal = page.getByRole('dialog', { name: 'Nova matrícula' });
-  await modal.getByRole('combobox', { name: 'Turma' }).click();
-  await page.getByRole('option', { name: /^Ballet Infantil/ }).click();
-  await modal.getByRole('combobox', { name: 'Plano' }).click();
-  await page.getByRole('option').first().click();
-  await modal.getByRole('button', { name: 'Matricular' }).click();
-
-  await expect(page.getByText('Aluno matriculado.')).toBeVisible();
-  await expect(modal).toBeHidden();
-  await expect(page.getByText('Ballet Infantil', { exact: true })).toBeVisible();
-  await expect(page.getByText('Ativa', { exact: true })).toBeVisible();
-
-  // Pausar e reativar
-  const acoes = page.getByRole('button', { name: 'Ações da matrícula em Ballet Infantil' });
-  await acoes.click();
-  await page.getByRole('menuitem', { name: 'Pausar' }).click();
-  await expect(page.getByText('Pausada', { exact: true })).toBeVisible();
-  await acoes.click();
-  await page.getByRole('menuitem', { name: 'Reativar' }).click();
-  await expect(page.getByText('Ativa', { exact: true })).toBeVisible();
-
-  // O aluno aparece na lista com link para a ficha.
-  await page.goto('/painel/alunos');
-  await page.getByPlaceholder('Buscar por nome').fill(ALUNO);
-  await expect(
-    page.getByRole('link', { name: ALUNO }).filter({ visible: true }).first(),
-  ).toBeVisible();
-
-  // O responsável novo entra no portal e vê o horário do aluno.
-  const contextoPortal = await browser.newContext();
-  const portal = await contextoPortal.newPage();
-  await entrarNoPortal(portal, CELULAR_FORMATADO, '/portal/horarios');
-  await expect(portal).toHaveURL(/\/portal\/horarios$/);
-  // Com um só aluno na família, a lista mostra a turma e os horários (sem repetir o nome).
-  await expect(portal.getByText('Ballet Infantil').first()).toBeVisible();
-  await expect(portal.getByRole('listitem').first()).toBeVisible();
-  await contextoPortal.close();
+  // A escola nova já tem o plano para matricular e o mini-site no ar.
+  await page.goto('/painel/configuracoes/planos');
+  await expect(page.getByLabel('Plano Mensal', { exact: true })).toContainText('R$ 160,00 por mês');
+  await page.goto(`/e/${ENDERECO}`);
+  await expect(page.getByRole('heading', { name: 'Studio Dança Livre E2E' })).toBeVisible();
 });

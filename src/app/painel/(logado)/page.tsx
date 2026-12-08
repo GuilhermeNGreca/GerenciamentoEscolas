@@ -3,6 +3,8 @@ import { IconAlertTriangle, IconCash, IconUserPlus, IconUsers } from '@tabler/ic
 import type { Metadata } from 'next';
 
 import { StatCard } from '@/components/ui/StatCard';
+import { PrimeirosPassosCard } from '@/features/escolas/components/PrimeirosPassosCard';
+import { obterPrimeirosPassos } from '@/features/escolas/primeirosPassos';
 import { obterIndicadores } from '@/features/indicadores/queries';
 import { AulasDeHoje } from '@/features/presencas/components/AulasDeHoje';
 import { listarAulasDoDia } from '@/features/presencas/queries';
@@ -29,12 +31,16 @@ export default async function PainelInicioPage() {
     );
   }
 
-  const indicadores = await consultarComoUsuario((tx) => obterIndicadores(tx, escola.id));
+  const { indicadores, passos } = await consultarComoUsuario(async (tx) => ({
+    indicadores: await obterIndicadores(tx, escola.id),
+    passos: await obterPrimeirosPassos(tx, escola.id),
+  }));
   const cobrancas = indicadores.cobrancasEmAtraso;
 
   return (
     <Stack gap="md">
       <Title order={2}>Início</Title>
+      <PrimeirosPassosCard passos={passos} papel={papel} />
       <SimpleGrid cols={{ base: 1, xs: 2, lg: 4 }} spacing="md">
         <StatCard
           titulo="Alunos ativos"

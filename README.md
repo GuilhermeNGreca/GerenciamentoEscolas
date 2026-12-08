@@ -170,6 +170,8 @@ Playwright sobe o próprio servidor na porta 3000 e lê dele o código de acesso
     adiciona uma professora, que entra com o código do e-mail (tudo é desfeito no fim).
 12. o responsável gera o Pix no portal, o dono simula o pagamento pelo provedor de teste e envia os
     lembretes de hoje (tudo é desfeito no fim).
+13. uma escola nova se cadastra pela landing (código no e-mail), cai no painel com os primeiros
+    passos e já tem plano e mini-site (a escola criada é apagada no fim).
 
 Se algum falhar, o relatório fica em `playwright-report/` (`pnpm exec playwright show-report`).
 

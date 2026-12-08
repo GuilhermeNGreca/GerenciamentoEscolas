@@ -71,6 +71,41 @@ export async function entrarComCodigoDoEmail(entrada: unknown): Promise<Resultad
   redirect(destinoSeguro(dados.data.proxima, '/painel'));
 }
 
+/**
+ * Código do cadastro de escola nova: o único fluxo que cria a conta no Supabase Auth. Quem já tem
+ * conta recebe o código do mesmo jeito.
+ */
+export async function enviarCodigoDeCadastro(entrada: unknown): Promise<ResultadoAcao> {
+  const dados = emailSchema.safeParse(entrada);
+  if (!dados.success) {
+    return { ok: false, erro: primeiraMensagem(dados.error) };
+  }
+  const supabase = await criarClienteServidor();
+  const { error } = await supabase.auth.signInWithOtp({
+    email: dados.data.email,
+    options: { shouldCreateUser: true },
+  });
+  return resultadoDoEnvio(error);
+}
+
+/** Confirma o e-mail do cadastro e segue para os dados da escola. */
+export async function confirmarEmailDoCadastro(entrada: unknown): Promise<ResultadoAcao> {
+  const dados = verificarCodigoEmailSchema.safeParse(entrada);
+  if (!dados.success) {
+    return { ok: false, erro: primeiraMensagem(dados.error) };
+  }
+  const supabase = await criarClienteServidor();
+  const { error } = await supabase.auth.verifyOtp({
+    email: dados.data.email,
+    token: dados.data.codigo,
+    type: 'email',
+  });
+  if (error) {
+    return CODIGO_INVALIDO;
+  }
+  redirect('/cadastro');
+}
+
 export async function enviarCodigoPorTelefone(entrada: unknown): Promise<ResultadoAcao> {
   const dados = telefoneSchema.safeParse(entrada);
   if (!dados.success) {

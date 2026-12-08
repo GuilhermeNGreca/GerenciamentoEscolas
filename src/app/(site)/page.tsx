@@ -1,4 +1,4 @@
-import { Button, Container, Stack, Text, Title } from '@mantine/core';
+import { Anchor, Button, Container, Stack, Text, Title } from '@mantine/core';
 
 export default function LandingPage() {
   return (
@@ -10,9 +10,15 @@ export default function LandingPage() {
           no WhatsApp.
         </Text>
         {/* component="a" porque um Server Component não pode passar o next/link como prop. */}
-        <Button component="a" href="/painel" size="lg">
-          Quero testar
+        <Button component="a" href="/cadastro" size="lg">
+          Criar minha escola
         </Button>
+        <Text size="sm">
+          Já tem conta?{' '}
+          <Anchor href="/painel" size="sm">
+            Entrar no painel
+          </Anchor>
+        </Text>
       </Stack>
     </Container>
   );

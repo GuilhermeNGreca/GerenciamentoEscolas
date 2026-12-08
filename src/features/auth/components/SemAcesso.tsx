@@ -1,5 +1,5 @@
 import { Alert, Button, Stack } from '@mantine/core';
-import { IconLock, IconLogout } from '@tabler/icons-react';
+import { IconBuildingStore, IconLock, IconLogout } from '@tabler/icons-react';
 
 import { sairDoPainel, sairDoPortal } from '@/features/auth/actions';
 
@@ -17,6 +17,16 @@ export function SemAcesso({ area }: SemAcessoProps) {
       <Alert color="yellow" icon={<IconLock size={18} />} title="Sem acesso">
         {mensagem}
       </Alert>
+      {area === 'painel' && (
+        <Button
+          component="a"
+          href="/cadastro"
+          fullWidth
+          leftSection={<IconBuildingStore size={16} />}
+        >
+          Cadastrar minha escola
+        </Button>
+      )}
       <form action={area === 'painel' ? sairDoPainel : sairDoPortal}>
         <Button type="submit" variant="default" fullWidth leftSection={<IconLogout size={16} />}>
           Sair e entrar com outra conta
