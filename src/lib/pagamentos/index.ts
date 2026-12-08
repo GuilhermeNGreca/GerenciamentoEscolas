@@ -1,3 +1,5 @@
+import { servicosDeTesteLiberados } from '@/lib/ambiente';
+
 import { criarProvedorFake } from './fake';
 import type { ProvedorPagamentos } from './tipos';
 
@@ -17,7 +19,7 @@ export function obterProvedorPagamentos(): ProvedorPagamentos {
   if (nome !== 'fake') {
     throw new Error(`Provedor de pagamentos desconhecido: ${nome}.`);
   }
-  if (process.env.NODE_ENV === 'production') {
+  if (!servicosDeTesteLiberados()) {
     throw new Error('O provedor de pagamentos fake não pode ser usado em produção.');
   }
   provedor = criarProvedorFake();
@@ -26,7 +28,5 @@ export function obterProvedorPagamentos(): ProvedorPagamentos {
 
 /** Se o provedor configurado é o de teste (permite simular pagamentos fora de produção). */
 export function pagamentosDeTeste(): boolean {
-  return (
-    (process.env.PAGAMENTOS_PROVEDOR ?? 'fake') === 'fake' && process.env.NODE_ENV !== 'production'
-  );
+  return (process.env.PAGAMENTOS_PROVEDOR ?? 'fake') === 'fake' && servicosDeTesteLiberados();
 }

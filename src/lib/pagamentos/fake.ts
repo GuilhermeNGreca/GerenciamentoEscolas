@@ -2,6 +2,8 @@ import { randomUUID } from 'node:crypto';
 
 import { z } from 'zod';
 
+import { servicosDeTesteLiberados } from '@/lib/ambiente';
+
 import { gerarPixCopiaEColaFake } from './pixFake';
 import type {
   CobrancaCriada,
@@ -33,7 +35,7 @@ const eventoFakeSchema = z.discriminatedUnion('evento', [
 export type CorpoWebhookFake = z.input<typeof eventoFakeSchema>;
 
 function registrar(acao: string, dados: Record<string, unknown>) {
-  if (process.env.NODE_ENV !== 'production') {
+  if (servicosDeTesteLiberados()) {
     console.info(`[pagamentos:fake] ${acao}`, dados);
   }
 }

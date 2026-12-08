@@ -1,0 +1,38 @@
+/* Vai no <html> quando a faixa aparece: empurra a página e os cabeçalhos fixos do AppShell. */
+.comFaixa {
+  --faixa-teste-altura: calc(1.75rem * var(--mantine-scale));
+}
+
+.comFaixa body {
+  padding-top: var(--faixa-teste-altura);
+}
+
+.comFaixa :global(.mantine-AppShell-header) {
+  top: var(--faixa-teste-altura);
+}
+
+.comFaixa :global(.mantine-AppShell-navbar) {
+  top: calc(var(--app-shell-header-offset, 0rem) + var(--faixa-teste-altura));
+  height: calc(
+    100dvh - var(--app-shell-header-offset, 0rem) - var(--app-shell-footer-offset, 0rem) -
+      var(--faixa-teste-altura)
+  );
+}
+
+.faixa {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 1000;
+  height: var(--faixa-teste-altura);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding-inline: var(--mantine-spacing-xs);
+  background-color: var(--mantine-color-yellow-4);
+  color: var(--mantine-color-dark-9);
+  font-size: var(--mantine-font-size-xs);
+  font-weight: 600;
+  text-align: center;
+}

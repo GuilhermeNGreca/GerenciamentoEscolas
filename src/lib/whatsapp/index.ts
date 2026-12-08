@@ -1,3 +1,5 @@
+import { servicosDeTesteLiberados } from '@/lib/ambiente';
+
 import { criarProvedorWhatsAppFake } from './fake';
 import type { ProvedorWhatsApp } from './tipos';
 
@@ -24,7 +26,7 @@ export function obterProvedorWhatsApp(): ProvedorWhatsApp {
   if (nome !== 'fake') {
     throw new Error(`Provedor de WhatsApp desconhecido: ${nome}.`);
   }
-  if (process.env.NODE_ENV === 'production') {
+  if (!servicosDeTesteLiberados()) {
     throw new Error('O provedor de WhatsApp fake não pode ser usado em produção.');
   }
   provedor = criarProvedorWhatsAppFake();

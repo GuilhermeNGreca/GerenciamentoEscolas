@@ -177,6 +177,78 @@ Playwright sobe o próprio servidor na porta 3000 e lê dele o código de acesso
 
 Se algum falhar, o relatório fica em `playwright-report/` (`pnpm exec playwright show-report`).
 
+## Homologação (servidor de testes publicado)
+
+Uma cópia do sistema na internet, só para testes: Vercel (site) + Supabase (banco e login), nos
+planos gratuitos. Com `AMBIENTE=homologacao`, pagamentos, WhatsApp e o código do portal continuam
+simulados, e todas as telas mostram a faixa "Ambiente de testes". **Use só dados fictícios.**
+
+Sem `AMBIENTE=homologacao`, um build de produção recusa os serviços simulados: eles nunca vão
+para a produção por engano.
+
+### 1. Supabase
+
+1. Crie um projeto na região **South America (São Paulo)** e guarde a senha do banco.
+2. **Project Settings → API Keys:** copie a URL do projeto, a chave pública (`anon` ou
+   _publishable_) e a chave secreta (`service_role` ou _secret_).
+3. **Connect:** copie duas strings de conexão, trocando `[YOUR-PASSWORD]` pela senha do banco:
+   - _Transaction pooler_ (porta 6543): vai para a Vercel;
+   - _Session pooler_ (porta 5432): para criar as tabelas a partir do seu computador.
+4. **Authentication → URL Configuration:** _Site URL_ = `https://<projeto>.vercel.app`.
+5. **Authentication → Emails → Templates:** em **Magic link** e em **Confirm signup**, assunto
+   `Seu código de acesso` e corpo igual ao de `supabase/templates/codigo-acesso.html` (o login usa o
+   código `{{ .Token }}`, não link).
+6. **Authentication → Hooks → Send SMS hook (HTTPS):** URL
+   `https://<projeto>.vercel.app/api/webhooks/auth/enviar-sms`. Gere o segredo e guarde para a
+   Vercel. Depois, em **Sign In / Providers**, ligue o **Phone**.
+7. O e-mail gratuito do Supabase só chega aos e-mails da **equipe da organização** e tem limite
+   baixo por hora. Para testar como professor, convide um segundo e-mail seu em
+   **Organization → Team**.
+
+### 2. Criar as tabelas no banco de homologação
+
+Crie o arquivo `.env.homologacao` (fica fora do Git, como o `.env.local`) com a string do
+_Session pooler_:
+
+```
+DATABASE_URL=postgresql://postgres.<ref>:<senha>@aws-0-sa-east-1.pooler.supabase.com:5432/postgres
+```
+
+e rode:
+
+```bash
+pnpm db:migrate:homologacao
+```
+
+Não rode o `pnpm db:seed` na homologação: comece pelo "Criar minha escola", com o seu e-mail.
+
+### 3. Vercel
+
+Importe o repositório do GitHub. Em **Settings → Environment Variables** (ambiente _Production_):
+
+| Variável                             | Valor                                              |
+| ------------------------------------ | -------------------------------------------------- |
+| `AMBIENTE`                           | `homologacao`                                      |
+| `NEXT_PUBLIC_APP_URL`                | `https://<projeto>.vercel.app`                     |
+| `NEXT_PUBLIC_SUPABASE_URL`           | URL do projeto Supabase                            |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY`      | chave pública (`anon` / _publishable_)             |
+| `SUPABASE_SERVICE_ROLE_KEY`          | chave secreta (`service_role` / _secret_)          |
+| `DATABASE_URL`                       | string do _Transaction pooler_ (porta 6543)        |
+| `SUPABASE_AUTH_SEND_SMS_HOOK_SECRET` | segredo do hook (`v1,whsec_...`)                   |
+| `PAGAMENTOS_PROVEDOR`                | `fake`                                             |
+| `PAGAMENTOS_WEBHOOK_TOKEN`           | texto aleatório longo                              |
+| `WHATSAPP_PROVEDOR`                  | `fake`                                             |
+| `ENABLE_EXPERIMENTAL_COREPACK`       | `1` (faz a Vercel usar o pnpm do `packageManager`) |
+
+As funções rodam em São Paulo (`vercel.json`). Mudou alguma variável? Faça um novo deploy
+(**Deployments → Redeploy**), porque as `NEXT_PUBLIC_*` entram no build.
+
+### 4. Onde ver o que é simulado
+
+- **Código do portal (celular):** Vercel → **Logs**, linha `[código de acesso]`.
+- **Lembretes de WhatsApp:** Vercel → **Logs**, linha `[whatsapp:fake]`.
+- **Pix e boleto:** na tela; confirme com **Simular pagamento (teste)**.
+
 ## Estrutura de pastas
 
 ```

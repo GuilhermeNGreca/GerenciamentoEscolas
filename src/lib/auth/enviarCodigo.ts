@@ -1,3 +1,5 @@
+import { servicosDeTesteLiberados } from '@/lib/ambiente';
+
 /**
  * Entrega do código de acesso do portal (login por telefone).
  *
@@ -29,7 +31,10 @@ export interface CanalDeCodigo {
   enviar(destino: DestinoDoCodigo): Promise<void>;
 }
 
-/** Só para desenvolvimento: mostra o código no terminal do `pnpm dev`. */
+/**
+ * Só fora de produção: mostra o código no terminal do `pnpm dev` (em homologação, nos registros
+ * do servidor).
+ */
 export const canalTerminal: CanalDeCodigo = {
   nome: 'terminal',
   async enviar({ telefone, codigo }) {
@@ -39,7 +44,7 @@ export const canalTerminal: CanalDeCodigo = {
 };
 
 export function obterCanalDeCodigo(): CanalDeCodigo {
-  if (process.env.NODE_ENV !== 'production') {
+  if (servicosDeTesteLiberados()) {
     return canalTerminal;
   }
   throw new Error('Nenhum canal de envio de código configurado para produção (WhatsApp pendente).');

@@ -1,5 +1,7 @@
 import { randomUUID } from 'node:crypto';
 
+import { servicosDeTesteLiberados } from '@/lib/ambiente';
+
 import type { MensagemWhatsApp, ProvedorWhatsApp } from './tipos';
 
 /**
@@ -24,7 +26,7 @@ export function criarProvedorWhatsAppFake(): ProvedorWhatsAppFake {
       const idMensagem = `wamid.fake.${randomUUID()}`;
       enviadas.push({ ...mensagem, idMensagem });
 
-      if (process.env.NODE_ENV !== 'production') {
+      if (servicosDeTesteLiberados()) {
         const conteudo =
           mensagem.tipo === 'texto'
             ? mensagem.texto
