@@ -194,10 +194,14 @@ para a produção por engano.
 3. **Connect:** copie duas strings de conexão, trocando `[YOUR-PASSWORD]` pela senha do banco:
    - _Transaction pooler_ (porta 6543): vai para a Vercel;
    - _Session pooler_ (porta 5432): para criar as tabelas a partir do seu computador.
-4. **Authentication → URL Configuration:** _Site URL_ = `https://<projeto>.vercel.app`.
-5. **Authentication → Emails → Templates:** em **Magic link** e em **Confirm signup**, assunto
-   `Seu código de acesso` e corpo igual ao de `supabase/templates/codigo-acesso.html` (o login usa o
-   código `{{ .Token }}`, não link).
+4. **Authentication → URL Configuration:** _Site URL_ = `https://<projeto>.vercel.app` e, em
+   _Redirect URLs_, `https://<projeto>.vercel.app/**`.
+5. **E-mails de login:** no Supabase hospedado, os modelos de e-mail só podem ser editados com SMTP
+   próprio. Sem ele, o e-mail padrão traz um **link**, não o código; por isso a homologação usa
+   `LOGIN_POR_EMAIL=link`: a pessoa toca no link e entra, **no mesmo aparelho e navegador** em que
+   pediu (o link volta para `/auth/confirmar`). Com SMTP próprio, cole nos modelos **Magic link** e
+   **Confirm signup** o conteúdo de `supabase/templates/codigo-acesso.html` e tire o
+   `LOGIN_POR_EMAIL` para voltar ao código de 6 números.
 6. **Authentication → Hooks → Send SMS hook (HTTPS):** URL
    `https://<projeto>.vercel.app/api/webhooks/auth/enviar-sms`. Gere o segredo e guarde para a
    Vercel. Depois, em **Sign In / Providers**, ligue o **Phone**.
@@ -235,6 +239,7 @@ Importe o repositório do GitHub. Em **Settings → Environment Variables** (amb
 | `SUPABASE_SERVICE_ROLE_KEY`          | chave secreta (`service_role` / _secret_)          |
 | `DATABASE_URL`                       | string do _Transaction pooler_ (porta 6543)        |
 | `SUPABASE_AUTH_SEND_SMS_HOOK_SECRET` | segredo do hook (`v1,whsec_...`)                   |
+| `LOGIN_POR_EMAIL`                    | `link` (ver o item 5 do Supabase)                  |
 | `PAGAMENTOS_PROVEDOR`                | `fake`                                             |
 | `PAGAMENTOS_WEBHOOK_TOKEN`           | texto aleatório longo                              |
 | `WHATSAPP_PROVEDOR`                  | `fake`                                             |

@@ -5,8 +5,10 @@ import { redirect } from 'next/navigation';
 
 import { sairDoPainel } from '@/features/auth/actions';
 import { EntrarComCodigoForm } from '@/features/auth/components/EntrarComCodigoForm';
+import { LinkInvalidoAviso } from '@/features/auth/components/LinkInvalidoAviso';
 import { TelaDeEntrada } from '@/features/auth/components/TelaDeEntrada';
 import { NovaEscolaForm } from '@/features/escolas/components/NovaEscolaForm';
+import { loginPorLink } from '@/lib/auth/loginPorEmail';
 import { obterEscolaAtual, obterUsuarioAtual } from '@/lib/auth/sessao';
 
 export const metadata: Metadata = { title: 'Cadastre sua escola', robots: { index: false } };
@@ -16,7 +18,8 @@ const DICA_LOCAL =
     ? 'Ambiente local: o e-mail com o código chega no Mailpit (http://127.0.0.1:54324).'
     : undefined;
 
-export default async function CadastroPage() {
+export default async function CadastroPage({ searchParams }: PageProps<'/cadastro'>) {
+  const { erro } = await searchParams;
   const usuario = await obterUsuarioAtual();
   if (usuario && (await obterEscolaAtual())) redirect('/painel');
 
@@ -27,7 +30,10 @@ export default async function CadastroPage() {
         titulo="Cadastre sua escola"
         subtitulo="Comece pelo seu e-mail: é com ele que você vai entrar no painel."
       >
-        <EntrarComCodigoForm tipo="email" cadastro dica={DICA_LOCAL} />
+        <Stack gap="md">
+          {erro === 'link' && <LinkInvalidoAviso />}
+          <EntrarComCodigoForm tipo="email" cadastro porLink={loginPorLink()} dica={DICA_LOCAL} />
+        </Stack>
       </TelaDeEntrada>
     );
   }

@@ -5,6 +5,7 @@ import { redirect } from 'next/navigation';
 import type { z } from 'zod';
 
 import { destinoSeguro } from '@/lib/auth/destino';
+import { destinoDoLink, enderecoDeConfirmacao, loginPorLink } from '@/lib/auth/loginPorEmail';
 import { criarClienteServidor } from '@/lib/supabase/server';
 
 import {
@@ -41,15 +42,24 @@ function resultadoDoEnvio(erro: AuthError | null): ResultadoAcao {
 
 const CODIGO_INVALIDO: ResultadoAcao = { ok: false, erro: 'Código inválido ou expirado.' };
 
-export async function enviarCodigoPorEmail(entrada: unknown): Promise<ResultadoAcao> {
+/** Com LOGIN_POR_EMAIL=link, o e-mail traz um link que volta para /auth/confirmar. */
+function voltaDoLink(proxima: string) {
+  return loginPorLink() ? { emailRedirectTo: enderecoDeConfirmacao(proxima) } : {};
+}
+
+export async function enviarCodigoPorEmail(
+  entrada: unknown,
+  proxima?: unknown,
+): Promise<ResultadoAcao> {
   const dados = emailSchema.safeParse(entrada);
   if (!dados.success) {
     return { ok: false, erro: primeiraMensagem(dados.error) };
   }
+  const destino = destinoDoLink(typeof proxima === 'string' ? proxima : null);
   const supabase = await criarClienteServidor();
   const { error } = await supabase.auth.signInWithOtp({
     email: dados.data.email,
-    options: { shouldCreateUser: false },
+    options: { shouldCreateUser: false, ...voltaDoLink(destino) },
   });
   return resultadoDoEnvio(error);
 }
@@ -83,7 +93,7 @@ export async function enviarCodigoDeCadastro(entrada: unknown): Promise<Resultad
   const supabase = await criarClienteServidor();
   const { error } = await supabase.auth.signInWithOtp({
     email: dados.data.email,
-    options: { shouldCreateUser: true },
+    options: { shouldCreateUser: true, ...voltaDoLink('/cadastro') },
   });
   return resultadoDoEnvio(error);
 }

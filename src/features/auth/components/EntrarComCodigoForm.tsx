@@ -2,7 +2,7 @@
 
 import { Alert, Anchor, Button, Group, PinInput, Stack, Text, TextInput } from '@mantine/core';
 import { schemaResolver, useForm } from '@mantine/form';
-import { IconAlertCircle } from '@tabler/icons-react';
+import { IconAlertCircle, IconMail } from '@tabler/icons-react';
 import { useState, useTransition } from 'react';
 
 import {
@@ -23,6 +23,11 @@ type EntrarComCodigoFormProps = {
   dica?: React.ReactNode;
   /** Cadastro de escola nova: cria a conta e, confirmado o e-mail, segue para os dados da escola. */
   cadastro?: boolean;
+  /**
+   * Login por link (LOGIN_POR_EMAIL=link, homologação): depois do envio, pede para abrir o link
+   * do e-mail em vez de digitar o código. Só vale para e-mail.
+   */
+  porLink?: boolean;
 };
 
 const textos = {
@@ -49,9 +54,11 @@ export function EntrarComCodigoForm({
   proxima,
   dica,
   cadastro = false,
+  porLink = false,
 }: EntrarComCodigoFormProps) {
   const texto = textos[tipo];
-  const [etapa, setEtapa] = useState<'identificacao' | 'codigo'>('identificacao');
+  const link = porLink && tipo === 'email';
+  const [etapa, setEtapa] = useState<'identificacao' | 'codigo' | 'link'>('identificacao');
   const [codigo, setCodigo] = useState('');
   const [erro, setErro] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
@@ -83,10 +90,19 @@ export function EntrarComCodigoForm({
       const resultado = cadastro
         ? await enviarCodigoDeCadastro(dados)
         : tipo === 'email'
-          ? await enviarCodigoPorEmail(dados)
+          ? await enviarCodigoPorEmail(dados, proxima)
           : await enviarCodigoPorTelefone(dados);
       tratar(resultado, () => {
         setCodigo('');
+        if (link) {
+          setEtapa('link');
+          setAviso(
+            cadastro
+              ? 'Enviamos um link para o seu e-mail.'
+              : 'Se o e-mail estiver cadastrado, enviamos um link para ele.',
+          );
+          return;
+        }
         setEtapa('codigo');
         setAviso(
           cadastro
@@ -131,10 +147,37 @@ export function EntrarComCodigoForm({
               {...form.getInputProps(tipo)}
             />
             <Button type="submit" loading={pendente} fullWidth>
-              Enviar código
+              {link ? 'Enviar link' : 'Enviar código'}
             </Button>
           </Stack>
         </form>
+      ) : etapa === 'link' ? (
+        <Stack gap="md">
+          <Alert color="teal" icon={<IconMail size={18} />} title={aviso ?? undefined}>
+            Abra o e-mail <strong>neste mesmo aparelho e navegador</strong> e toque no link para
+            {cadastro ? ' continuar o cadastro' : ' entrar'}. Se não chegar em alguns minutos, olhe
+            o spam.
+          </Alert>
+          <Group justify="space-between">
+            <Anchor
+              component="button"
+              type="button"
+              size="sm"
+              onClick={() => setEtapa('identificacao')}
+            >
+              {texto.trocar}
+            </Anchor>
+            <Anchor
+              component="button"
+              type="button"
+              size="sm"
+              onClick={enviarCodigo}
+              disabled={pendente}
+            >
+              Reenviar link
+            </Anchor>
+          </Group>
+        </Stack>
       ) : (
         <form
           onSubmit={(evento) => {
