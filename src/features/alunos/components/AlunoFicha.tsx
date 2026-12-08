@@ -1,5 +1,5 @@
 import { Alert, Badge, Button, Group, Paper, SimpleGrid, Stack, Text, Title } from '@mantine/core';
-import { IconFirstAidKit, IconPencil } from '@tabler/icons-react';
+import { IconArchive, IconFirstAidKit, IconPencil } from '@tabler/icons-react';
 
 import { CobrancasLista } from '@/features/cobrancas/components/CobrancasLista';
 import type { CobrancaDoPainel } from '@/features/cobrancas/types';
@@ -15,6 +15,7 @@ import { formatarCpf, formatarData, formatarMoeda, formatarTelefone } from '@/li
 
 import { ArquivarAlunoButton } from './ArquivarAlunoButton';
 import { EditarResponsavelButton } from './EditarResponsavelButton';
+import { ReativarAlunoButton } from './ReativarAlunoButton';
 import classes from './AlunoFicha.module.css';
 import { StatusFinanceiroBadge } from './StatusFinanceiroBadge';
 
@@ -88,6 +89,7 @@ export function AlunoFicha({
   hoje,
 }: AlunoFichaProps) {
   const { responsavel } = aluno;
+  const arquivado = aluno.arquivadoEm !== null;
   const nascimento = aluno.dataNascimento
     ? `${formatarData(aluno.dataNascimento)} (${calcularIdade(aluno.dataNascimento, hoje)} anos)`
     : SEM_VALOR;
@@ -97,20 +99,37 @@ export function AlunoFicha({
       <Group justify="space-between" gap="sm">
         <Group gap="sm">
           <Title order={2}>{aluno.nome}</Title>
-          <StatusFinanceiroBadge status={aluno.situacao.status} />
+          {arquivado ? (
+            <Badge color="gray" variant="light">
+              Arquivado
+            </Badge>
+          ) : (
+            <StatusFinanceiroBadge status={aluno.situacao.status} />
+          )}
         </Group>
-        <Group gap="xs">
-          <Button
-            component="a"
-            href={`/painel/alunos/${aluno.id}/editar`}
-            variant="default"
-            leftSection={<IconPencil size={16} />}
-          >
-            Editar
-          </Button>
-          <ArquivarAlunoButton alunoId={aluno.id} nome={aluno.nome} />
-        </Group>
+        {arquivado ? (
+          <ReativarAlunoButton alunoId={aluno.id} />
+        ) : (
+          <Group gap="xs">
+            <Button
+              component="a"
+              href={`/painel/alunos/${aluno.id}/editar`}
+              variant="default"
+              leftSection={<IconPencil size={16} />}
+            >
+              Editar
+            </Button>
+            <ArquivarAlunoButton alunoId={aluno.id} nome={aluno.nome} />
+          </Group>
+        )}
       </Group>
+
+      {aluno.arquivadoEm && (
+        <Alert color="gray" icon={<IconArchive size={18} />} title="Aluno arquivado">
+          Arquivado em {formatarData(aluno.arquivadoEm)}. As matrículas foram canceladas e o
+          histórico continua guardado. Para voltar às aulas, reative e matricule de novo.
+        </Alert>
+      )}
 
       {aluno.observacoesSaude && (
         <Alert color="orange" icon={<IconFirstAidKit size={18} />} title="Observações de saúde">
@@ -150,7 +169,7 @@ export function AlunoFicha({
               {responsavel && (
                 <Group gap="xs">
                   <AcessoAoPortal ativo={responsavel.temAcessoAoPortal} />
-                  <EditarResponsavelButton responsavel={responsavel} />
+                  {!arquivado && <EditarResponsavelButton responsavel={responsavel} />}
                 </Group>
               )}
             </Group>
@@ -180,7 +199,9 @@ export function AlunoFicha({
             <Title order={3} size="h4">
               Matrículas
             </Title>
-            <MatricularButton alunoId={aluno.id} opcoes={opcoesDeMatricula} hoje={hoje} />
+            {!arquivado && (
+              <MatricularButton alunoId={aluno.id} opcoes={opcoesDeMatricula} hoje={hoje} />
+            )}
           </Group>
           {aluno.matriculas.length === 0 ? (
             <Text size="sm" c="dimmed">

@@ -1,4 +1,4 @@
-import { and, eq, isNull, ne, sql } from 'drizzle-orm';
+import { and, eq, isNotNull, isNull, ne, sql } from 'drizzle-orm';
 
 import { alunos, matriculas, niveis, responsaveis } from '@/db/schema';
 import type { TxRls } from '@/db/rls';
@@ -201,4 +201,21 @@ export async function arquivarAluno(
         isNull(matriculas.arquivadoEm),
       ),
     );
+}
+
+/**
+ * Traz o aluno arquivado de volta para a lista. As matrículas canceladas no arquivamento continuam
+ * canceladas: a gestão matricula de novo, conferindo turma, plano e vencimento.
+ */
+export async function reativarAluno(tx: TxRls, escolaId: string, alunoId: string): Promise<void> {
+  const reativados = await tx
+    .update(alunos)
+    .set({ arquivadoEm: null })
+    .where(
+      and(eq(alunos.escolaId, escolaId), eq(alunos.id, alunoId), isNotNull(alunos.arquivadoEm)),
+    )
+    .returning({ id: alunos.id });
+  if (reativados.length === 0) {
+    throw new ErroDeNegocio('Aluno não encontrado entre os arquivados.');
+  }
 }

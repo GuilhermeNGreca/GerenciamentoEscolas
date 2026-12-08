@@ -12,6 +12,13 @@ export type AlunoResumo = {
   status: StatusFinanceiro;
 };
 
+export type AlunoArquivado = {
+  id: string;
+  nome: string;
+  /** AAAA-MM-DD, em São Paulo. */
+  arquivadoEm: string;
+};
+
 export type StatusMatricula = 'ativa' | 'pausada' | 'cancelada';
 
 export type MatriculaDoAluno = {
@@ -41,6 +48,8 @@ export type AlunoDetalhe = {
   telefone: string | null;
   observacoesSaude: string | null;
   nivel: { id: string; nome: string; modalidade: string } | null;
+  /** Dia do arquivamento (AAAA-MM-DD, em São Paulo), ou null se o aluno está ativo. */
+  arquivadoEm: string | null;
   temAcessoAoPortal: boolean;
   responsavel: ResponsavelDoAluno | null;
   matriculas: MatriculaDoAluno[];

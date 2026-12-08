@@ -10,7 +10,13 @@ import { consultarComoUsuario, exigirPapel } from '@/lib/auth/sessao';
 import { hojeEmSaoPaulo } from '@/lib/datas';
 import { resultadoDaValidacao, resultadoDoErro, type ResultadoFormulario } from '@/lib/erros';
 
-import { arquivarAluno, atualizarAluno, atualizarResponsavel, criarAluno } from './cadastro';
+import {
+  arquivarAluno,
+  atualizarAluno,
+  atualizarResponsavel,
+  criarAluno,
+  reativarAluno,
+} from './cadastro';
 import { alunoFormSchema, responsavelSchema } from './schema';
 
 const GESTAO = ['dono', 'gestor'] as const;
@@ -102,4 +108,18 @@ export async function arquivarAlunoAction(alunoId: unknown): Promise<ResultadoFo
   }
   atualizarTelas(id.data);
   redirect('/painel/alunos');
+}
+
+export async function reativarAlunoAction(alunoId: unknown): Promise<ResultadoFormulario> {
+  const { escola } = await exigirPapel(GESTAO);
+  const id = idSchema.safeParse(alunoId);
+  if (!id.success) return { ok: false, erro: 'Aluno não encontrado.' };
+
+  try {
+    await consultarComoUsuario((tx) => reativarAluno(tx, escola.id, id.data));
+  } catch (erro) {
+    return resultadoDoErro(erro, 'Falha ao reativar aluno');
+  }
+  atualizarTelas(id.data);
+  return { ok: true };
 }

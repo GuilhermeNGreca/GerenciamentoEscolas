@@ -172,6 +172,8 @@ Playwright sobe o próprio servidor na porta 3000 e lê dele o código de acesso
     lembretes de hoje (tudo é desfeito no fim).
 13. uma escola nova se cadastra pela landing (código no e-mail), cai no painel com os primeiros
     passos e já tem plano e mini-site (a escola criada é apagada no fim).
+14. o dono arquiva um aluno, encontra em "Ver arquivados", reativa e matricula de novo (o aluno
+    do teste é criado e apagado pelo próprio teste).
 
 Se algum falhar, o relatório fica em `playwright-report/` (`pnpm exec playwright show-report`).
 

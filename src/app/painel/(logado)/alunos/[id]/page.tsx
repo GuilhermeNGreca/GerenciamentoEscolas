@@ -24,7 +24,7 @@ export default async function AlunoPage({ params }: PageProps<'/painel/alunos/[i
   const hoje = hojeEmSaoPaulo();
   const { aluno, opcoesDeMatricula, cobrancas, frequencias } = await consultarComoUsuario(
     async (tx) => ({
-      aluno: await obterAlunoDetalhe(tx, escola.id, id),
+      aluno: await obterAlunoDetalhe(tx, escola.id, id, { incluirArquivado: true }),
       opcoesDeMatricula: await obterOpcoesDeMatricula(tx, escola.id),
       cobrancas: await listarCobrancasDoAluno(tx, escola.id, id, hoje),
       frequencias: await frequenciasDoAluno(

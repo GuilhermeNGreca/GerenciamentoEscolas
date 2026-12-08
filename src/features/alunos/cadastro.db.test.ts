@@ -17,7 +17,8 @@ import {
 // Os módulos abaixo leem o .env.local ao serem carregados: import dinâmico, depois do apoio.
 const { alunos, matriculas, responsaveis } = await import('@/db/schema');
 const cadastro = await import('@/features/alunos/cadastro');
-const { obterAlunoDetalhe, obterOpcoesDoCadastro } = await import('@/features/alunos/queries');
+const { listarAlunosArquivados, obterAlunoDetalhe, obterOpcoesDoCadastro } =
+  await import('@/features/alunos/queries');
 const { alunoFormSchema, ALUNO_FORM_VAZIO } = await import('@/features/alunos/schema');
 const { alterarStatusMatricula, criarMatricula } = await import('@/features/matriculas/cadastro');
 const { obterOpcoesDeMatricula } = await import('@/features/matriculas/queries');
@@ -429,6 +430,49 @@ describe('matrículas', () => {
       await expect(
         comoUsuario(tx, e.dono, (t) => cadastro.arquivarAluno(t, e.escolaId, alunoId, HOJE)),
       ).rejects.toThrow('Aluno não encontrado.');
+
+      // A ficha do arquivado aparece só quando pedida, e ele entra na lista de arquivados.
+      const ficha = await comoUsuario(tx, e.dono, (t) =>
+        obterAlunoDetalhe(t, e.escolaId, alunoId, { incluirArquivado: true }),
+      );
+      expect(ficha!.arquivadoEm).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      const arquivados = await comoUsuario(tx, e.dono, (t) =>
+        listarAlunosArquivados(t, e.escolaId),
+      );
+      expect(arquivados.map((a) => a.id)).toContain(alunoId);
+    });
+  });
+
+  it('gestão reativa o aluno arquivado sem reativar as matrículas; professor não reativa', async () => {
+    await cenario(async (tx) => {
+      const e = await criarEscola(tx, 'R');
+      const { deps } = contaFake(tx);
+      const alunoId = await comoUsuario(tx, e.dono, (t) =>
+        cadastro.criarAluno(t, e.escolaId, comResponsavelNovo(), deps),
+      );
+      await comoUsuario(tx, e.dono, (t) =>
+        criarMatricula(t, e.escolaId, alunoId, dadosMatricula(e.turmaId, e.planoId)),
+      );
+      await comoUsuario(tx, e.dono, (t) => cadastro.arquivarAluno(t, e.escolaId, alunoId, HOJE));
+
+      await expect(
+        comoUsuario(tx, e.professor, (t) => cadastro.reativarAluno(t, e.escolaId, alunoId)),
+      ).rejects.toThrow();
+      let [aluno] = await tx.select().from(alunos).where(eq(alunos.id, alunoId));
+      expect(aluno!.arquivadoEm).not.toBeNull();
+
+      await comoUsuario(tx, e.dono, (t) => cadastro.reativarAluno(t, e.escolaId, alunoId));
+      [aluno] = await tx.select().from(alunos).where(eq(alunos.id, alunoId));
+      expect(aluno!.arquivadoEm).toBeNull();
+      const [matricula] = await tx.select().from(matriculas).where(eq(matriculas.alunoId, alunoId));
+      expect(matricula!.status).toBe('cancelada');
+      const ficha = await comoUsuario(tx, e.dono, (t) => obterAlunoDetalhe(t, e.escolaId, alunoId));
+      expect(ficha).toMatchObject({ arquivadoEm: null });
+
+      // Já ativo: não há o que reativar.
+      await expect(
+        comoUsuario(tx, e.dono, (t) => cadastro.reativarAluno(t, e.escolaId, alunoId)),
+      ).rejects.toThrow('Aluno não encontrado entre os arquivados.');
     });
   });
 });

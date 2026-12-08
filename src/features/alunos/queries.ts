@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray, isNull, ne } from 'drizzle-orm';
+import { and, asc, count, desc, eq, inArray, isNotNull, isNull, ne } from 'drizzle-orm';
 
 import {
   alunos,
@@ -15,7 +15,7 @@ import { calcularSituacaoFinanceira } from '@/features/cobrancas/regras';
 import { hojeEmSaoPaulo } from '@/lib/datas';
 
 import { montarResumoAlunos } from './resumo';
-import type { AlunoDetalhe, AlunoResumo, OpcoesDoCadastro } from './types';
+import type { AlunoArquivado, AlunoDetalhe, AlunoResumo, OpcoesDoCadastro } from './types';
 
 /** Alunos da escola com turma, próximo vencimento e status financeiro. */
 export async function listarAlunosDoPainel(
@@ -59,14 +59,45 @@ export async function listarAlunosDoPainel(
   return montarResumoAlunos(listaAlunos, listaMatriculas, cobrancasAbertas, hojeEmSaoPaulo(agora));
 }
 
+/** Alunos arquivados, do arquivamento mais recente para o mais antigo. */
+export async function listarAlunosArquivados(
+  tx: TxRls,
+  escolaId: string,
+): Promise<AlunoArquivado[]> {
+  const lista = await tx
+    .select({ id: alunos.id, nome: alunos.nome, arquivadoEm: alunos.arquivadoEm })
+    .from(alunos)
+    .where(and(eq(alunos.escolaId, escolaId), isNotNull(alunos.arquivadoEm)))
+    .orderBy(desc(alunos.arquivadoEm), asc(alunos.nome));
+  return lista.map((a) => ({
+    id: a.id,
+    nome: a.nome,
+    arquivadoEm: a.arquivadoEm ? hojeEmSaoPaulo(a.arquivadoEm) : '',
+  }));
+}
+
+export async function contarAlunosArquivados(tx: TxRls, escolaId: string): Promise<number> {
+  const [linha] = await tx
+    .select({ total: count() })
+    .from(alunos)
+    .where(and(eq(alunos.escolaId, escolaId), isNotNull(alunos.arquivadoEm)));
+  return linha?.total ?? 0;
+}
+
 const ORDEM_STATUS = { ativa: 0, pausada: 1, cancelada: 2 } as const;
 
-/** Ficha completa do aluno para o painel, ou null se não existir (ou estiver arquivado). */
+/**
+ * Ficha completa do aluno para o painel, ou null se não existir. Aluno arquivado só vem com
+ * `incluirArquivado` (a ficha mostra para poder reativar; a edição não).
+ */
 export async function obterAlunoDetalhe(
   tx: TxRls,
   escolaId: string,
   alunoId: string,
-  agora: Date = new Date(),
+  {
+    agora = new Date(),
+    incluirArquivado = false,
+  }: { agora?: Date; incluirArquivado?: boolean } = {},
 ): Promise<AlunoDetalhe | null> {
   const [aluno] = await tx
     .select({
@@ -80,11 +111,18 @@ export async function obterAlunoDetalhe(
       nivelId: niveis.id,
       nivelNome: niveis.nome,
       modalidade: modalidades.nome,
+      arquivadoEm: alunos.arquivadoEm,
     })
     .from(alunos)
     .leftJoin(niveis, eq(niveis.id, alunos.nivelId))
     .leftJoin(modalidades, eq(modalidades.id, niveis.modalidadeId))
-    .where(and(eq(alunos.escolaId, escolaId), eq(alunos.id, alunoId), isNull(alunos.arquivadoEm)))
+    .where(
+      and(
+        eq(alunos.escolaId, escolaId),
+        eq(alunos.id, alunoId),
+        incluirArquivado ? undefined : isNull(alunos.arquivadoEm),
+      ),
+    )
     .limit(1);
   if (!aluno) {
     return null;
@@ -153,6 +191,7 @@ export async function obterAlunoDetalhe(
       aluno.nivelId && aluno.nivelNome
         ? { id: aluno.nivelId, nome: aluno.nivelNome, modalidade: aluno.modalidade ?? '' }
         : null,
+    arquivadoEm: aluno.arquivadoEm ? hojeEmSaoPaulo(aluno.arquivadoEm) : null,
     temAcessoAoPortal: aluno.userId !== null,
     responsavel: responsavel
       ? {
