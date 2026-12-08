@@ -166,6 +166,8 @@ Playwright sobe o próprio servidor na porta 3000 e lê dele o código de acesso
    (os avisos criados são apagados no fim).
 10. o professor faz a chamada de hoje no celular, marca uma falta e vê a frequência na ficha
     da turma (a chamada criada é apagada no fim).
+11. o dono muda o WhatsApp da escola (confere no mini-site), cria um plano (confere na matrícula) e
+    adiciona uma professora, que entra com o código do e-mail (tudo é desfeito no fim).
 
 Se algum falhar, o relatório fica em `playwright-report/` (`pnpm exec playwright show-report`).
 
