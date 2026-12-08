@@ -15,7 +15,7 @@
     "test:e2e": "playwright test",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
-    "db:migrate:homologacao": "node --env-file=.env.homologacao ./node_modules/drizzle-kit/bin.cjs migrate",
+    "db:migrate:homologacao": "node --env-file-if-exists=.env.homologacao scripts/migrar-homologacao.mjs",
     "db:seed": "tsx --env-file-if-exists=.env.local src/db/seed.ts",
     "db:studio": "drizzle-kit studio"
   },
