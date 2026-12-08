@@ -6,10 +6,11 @@ import { useState } from 'react';
 
 import { METODOS, SITUACOES } from '@/features/cobrancas/rotulos';
 import type { CobrancaDoPainel, SituacaoCobranca } from '@/features/cobrancas/types';
-import { formatarData, formatarMoeda } from '@/lib/format';
+import { formatarData, formatarDataHora, formatarMoeda } from '@/lib/format';
 
 import { CobrancaAcoes } from './CobrancaAcoes';
 import classes from './CobrancasLista.module.css';
+import { DadosDoPagamento } from './DadosDoPagamento';
 
 function normalizar(texto: string): string {
   return texto
@@ -32,6 +33,8 @@ type CobrancasListaProps = {
   /** Na ficha do aluno, o nome não se repete e não há filtros. */
   mostrarAluno?: boolean;
   mensagemVazia: string;
+  /** Provedor de pagamentos de teste: permite simular o pagamento. */
+  simulacaoDisponivel?: boolean;
 };
 
 export function CobrancasLista({
@@ -39,6 +42,7 @@ export function CobrancasLista({
   hoje,
   mostrarAluno = true,
   mensagemVazia,
+  simulacaoDisponivel = false,
 }: CobrancasListaProps) {
   const [busca, setBusca] = useState('');
   const [situacao, setSituacao] = useState<SituacaoCobranca | null>(null);
@@ -95,7 +99,7 @@ export function CobrancasLista({
                     {cobranca.descricao}
                   </Text>
                 </Stack>
-                <Stack gap={4} align="flex-end">
+                <Stack gap={4} align="flex-end" className={classes.lateral}>
                   <Text size="sm" fw={600} className={classes.valor}>
                     {formatarMoeda(cobranca.valorCentavos)}
                   </Text>
@@ -105,11 +109,23 @@ export function CobrancasLista({
                 </Stack>
               </Group>
               <Group justify="space-between" align="center" gap="xs" wrap="nowrap">
-                <Text size="xs" c="dimmed" className={classes.texto}>
-                  {detalhe(cobranca)}
-                </Text>
-                <CobrancaAcoes cobranca={cobranca} hoje={hoje} />
+                <Stack gap={0} className={classes.texto}>
+                  <Text size="xs" c="dimmed">
+                    {detalhe(cobranca)}
+                  </Text>
+                  {cobranca.ultimoLembreteEm && cobranca.situacao !== 'paga' && (
+                    <Text size="xs" c="dimmed">
+                      Lembrete enviado em {formatarDataHora(cobranca.ultimoLembreteEm)}
+                    </Text>
+                  )}
+                </Stack>
+                <CobrancaAcoes
+                  cobranca={cobranca}
+                  hoje={hoje}
+                  simulacaoDisponivel={simulacaoDisponivel}
+                />
               </Group>
+              {cobranca.emissao && <DadosDoPagamento emissao={cobranca.emissao} />}
             </Stack>
           </Paper>
         ))

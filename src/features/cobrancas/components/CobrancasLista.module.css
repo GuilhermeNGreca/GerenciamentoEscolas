@@ -6,3 +6,8 @@
 .valor {
   white-space: nowrap;
 }
+
+/* Valor e situação nunca encolhem; a descrição quebra a linha no lugar. */
+.lateral {
+  flex-shrink: 0;
+}

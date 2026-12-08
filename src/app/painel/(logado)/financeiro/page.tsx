@@ -4,6 +4,8 @@ import type { Metadata } from 'next';
 
 import { CobrancasLista } from '@/features/cobrancas/components/CobrancasLista';
 import { GerarMensalidadesButton } from '@/features/cobrancas/components/GerarMensalidadesButton';
+import { LembretesDeHoje } from '@/features/cobrancas/components/LembretesDeHoje';
+import { listarLembretesPendentes } from '@/features/cobrancas/lembretes';
 import { ResumoFinanceiro } from '@/features/cobrancas/components/ResumoFinanceiro';
 import { competenciaDoMes, mesesVizinhos } from '@/features/cobrancas/geracao';
 import {
@@ -14,6 +16,7 @@ import {
 } from '@/features/cobrancas/painel';
 import { mesSchema } from '@/features/cobrancas/schema';
 import { consultarComoUsuario, exigirPapel } from '@/lib/auth/sessao';
+import { pagamentosDeTeste } from '@/lib/pagamentos';
 import { hojeEmSaoPaulo } from '@/lib/datas';
 import { formatarMes, formatarMoeda } from '@/lib/format';
 
@@ -52,15 +55,17 @@ export default async function FinanceiroPage({ searchParams }: PageProps<'/paine
           cobrancas={atrasadas}
           hoje={hoje}
           mensagemVazia="Nenhuma cobrança em atraso."
+          simulacaoDisponivel={pagamentosDeTeste()}
         />
       </Stack>
     );
   }
 
   const competencia = competenciaDoMes(mes);
-  const { cobrancas, aGerar } = await consultarComoUsuario(async (tx) => ({
+  const { cobrancas, aGerar, lembretes } = await consultarComoUsuario(async (tx) => ({
     cobrancas: await listarCobrancasDoMes(tx, escola.id, competencia, hoje),
     aGerar: (await previaDaGeracao(tx, escola.id, competencia)).length,
+    lembretes: await listarLembretesPendentes(tx, escola.id, hoje),
   }));
   const { anterior, seguinte } = mesesVizinhos(mes);
 
@@ -108,10 +113,13 @@ export default async function FinanceiroPage({ searchParams }: PageProps<'/paine
 
       <ResumoFinanceiro resumo={resumirCobrancas(cobrancas)} />
 
+      <LembretesDeHoje pendentes={lembretes} />
+
       <CobrancasLista
         cobrancas={cobrancas}
         hoje={hoje}
         mensagemVazia="Nenhuma cobrança neste mês. Use “Gerar mensalidades” para criar as do mês."
+        simulacaoDisponivel={pagamentosDeTeste()}
       />
     </Stack>
   );

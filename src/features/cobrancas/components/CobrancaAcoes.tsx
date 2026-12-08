@@ -3,10 +3,23 @@
 import { ActionIcon, Button, Group, Menu, Modal, Stack, Text } from '@mantine/core';
 import { useDisclosure } from '@mantine/hooks';
 import { notifications } from '@mantine/notifications';
-import { IconArrowBackUp, IconCash, IconDots, IconX } from '@tabler/icons-react';
+import {
+  IconArrowBackUp,
+  IconCash,
+  IconDots,
+  IconFileInvoice,
+  IconFlask,
+  IconQrcode,
+  IconX,
+} from '@tabler/icons-react';
 import { useState, useTransition } from 'react';
 
-import { cancelarCobrancaAction, desfazerPagamentoAction } from '@/features/cobrancas/actions';
+import {
+  cancelarCobrancaAction,
+  desfazerPagamentoAction,
+  emitirCobrancaAction,
+  simularPagamentoAction,
+} from '@/features/cobrancas/actions';
 import type { CobrancaDoPainel } from '@/features/cobrancas/types';
 
 import { RegistrarPagamentoModal } from './RegistrarPagamentoModal';
@@ -28,15 +41,42 @@ const TEXTOS: Record<Confirmacao, { titulo: string; texto: string; botao: string
   },
 };
 
-type CobrancaAcoesProps = { cobranca: CobrancaDoPainel; hoje: string };
+type CobrancaAcoesProps = {
+  cobranca: CobrancaDoPainel;
+  hoje: string;
+  /** Provedor de teste: mostra "Simular pagamento". */
+  simulacaoDisponivel?: boolean;
+};
 
-export function CobrancaAcoes({ cobranca, hoje }: CobrancaAcoesProps) {
+export function CobrancaAcoes({ cobranca, hoje, simulacaoDisponivel = false }: CobrancaAcoesProps) {
   const [pagamentoAberto, pagamento] = useDisclosure(false);
   const [confirmacao, setConfirmacao] = useState<Confirmacao | null>(null);
   const [pendente, iniciarTransicao] = useTransition();
   const emAberto = cobranca.situacao === 'pendente' || cobranca.situacao === 'atrasada';
 
   if (!emAberto && !cobranca.podeDesfazer) return null;
+
+  function emitir(forma: 'pix' | 'boleto') {
+    iniciarTransicao(async () => {
+      const resultado = await emitirCobrancaAction({ cobrancaId: cobranca.id, forma });
+      notifications.show(
+        resultado.ok
+          ? { color: 'green', message: forma === 'pix' ? 'Pix gerado.' : 'Boleto gerado.' }
+          : { color: 'red', message: resultado.erro },
+      );
+    });
+  }
+
+  function simular() {
+    iniciarTransicao(async () => {
+      const resultado = await simularPagamentoAction({ cobrancaId: cobranca.id });
+      notifications.show(
+        resultado.ok
+          ? { color: 'green', message: 'Pagamento confirmado pelo provedor de teste.' }
+          : { color: 'red', message: resultado.erro },
+      );
+    });
+  }
 
   function confirmar(acao: Confirmacao) {
     iniciarTransicao(async () => {
@@ -75,6 +115,33 @@ export function CobrancaAcoes({ cobranca, hoje }: CobrancaAcoesProps) {
             </ActionIcon>
           </Menu.Target>
           <Menu.Dropdown>
+            {emAberto && cobranca.emissao?.forma !== 'pix' && (
+              <Menu.Item
+                leftSection={<IconQrcode size={16} />}
+                disabled={pendente}
+                onClick={() => emitir('pix')}
+              >
+                Gerar Pix
+              </Menu.Item>
+            )}
+            {emAberto && cobranca.emissao?.forma !== 'boleto' && (
+              <Menu.Item
+                leftSection={<IconFileInvoice size={16} />}
+                disabled={pendente}
+                onClick={() => emitir('boleto')}
+              >
+                Gerar boleto
+              </Menu.Item>
+            )}
+            {emAberto && cobranca.emissao && simulacaoDisponivel && (
+              <Menu.Item
+                leftSection={<IconFlask size={16} />}
+                disabled={pendente}
+                onClick={simular}
+              >
+                Simular pagamento (teste)
+              </Menu.Item>
+            )}
             {cobranca.podeDesfazer && (
               <Menu.Item
                 leftSection={<IconArrowBackUp size={16} />}

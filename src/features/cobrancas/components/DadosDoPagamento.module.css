@@ -1,0 +1,15 @@
+.caixa {
+  padding: var(--mantine-spacing-xs);
+  border-radius: var(--mantine-radius-sm);
+  background-color: var(--mantine-color-gray-0);
+}
+
+/* O código Pix é uma linha longa sem espaços: quebra em qualquer ponto e mostra 3 linhas. */
+.codigo {
+  overflow-wrap: anywhere;
+  font-family: var(--mantine-font-family-monospace);
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}

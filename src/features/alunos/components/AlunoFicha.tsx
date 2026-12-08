@@ -8,6 +8,7 @@ import type { AlunoDetalhe, MatriculaDoAluno } from '@/features/alunos/types';
 import { MatriculaAcoes } from '@/features/matriculas/components/MatriculaAcoes';
 import { MatricularButton } from '@/features/matriculas/components/MatricularButton';
 import type { OpcoesDeMatricula } from '@/features/matriculas/queries';
+import { pagamentosDeTeste } from '@/lib/pagamentos';
 import { rotuloPeriodicidade, STATUS_MATRICULA } from '@/features/matriculas/rotulos';
 import { calcularIdade } from '@/lib/datas';
 import { formatarCpf, formatarData, formatarMoeda, formatarTelefone } from '@/lib/format';
@@ -225,6 +226,7 @@ export function AlunoFicha({
             hoje={hoje}
             mostrarAluno={false}
             mensagemVazia="Nenhuma cobrança ainda."
+            simulacaoDisponivel={pagamentosDeTeste()}
           />
         </Stack>
       </Paper>

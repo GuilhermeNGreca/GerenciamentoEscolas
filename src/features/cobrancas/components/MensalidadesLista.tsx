@@ -1,9 +1,10 @@
-import { Badge, Button, Card, Group, Paper, Stack, Text, Title } from '@mantine/core';
-import { IconQrcode } from '@tabler/icons-react';
+import { Badge, Card, Group, Paper, Stack, Text, Title } from '@mantine/core';
 
 import type { MensalidadeDoPortal } from '@/features/cobrancas/queries';
 import { formatarData, formatarMoeda } from '@/lib/format';
 
+import { DadosDoPagamento } from './DadosDoPagamento';
+import { GerarPixButton } from './GerarPixButton';
 import classes from './MensalidadesLista.module.css';
 
 const situacoes = {
@@ -107,15 +108,9 @@ function CartaoMensalidade({
               : `Vence em ${formatarData(mensalidade.vencimento)}`}
           </Text>
         </Group>
-        {!paga && (
-          <Stack gap={4}>
-            <Button disabled fullWidth leftSection={<IconQrcode size={18} />}>
-              Pagar
-            </Button>
-            <Text size="xs" c="dimmed" ta="center">
-              Em breve: pagamento por Pix
-            </Text>
-          </Stack>
+        {!paga && mensalidade.emissao && <DadosDoPagamento emissao={mensalidade.emissao} />}
+        {!paga && mensalidade.emissao?.forma !== 'pix' && (
+          <GerarPixButton cobrancaId={mensalidade.id} />
         )}
       </Stack>
     </Card>
