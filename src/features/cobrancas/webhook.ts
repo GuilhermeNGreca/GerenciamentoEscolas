@@ -3,6 +3,7 @@ import { createHash, timingSafeEqual } from 'node:crypto';
 import { and, eq, inArray } from 'drizzle-orm';
 
 import type { Db } from '@/db/client';
+import type { TxRls } from '@/db/rls';
 import { cobrancas } from '@/db/schema';
 import type { EventoDePagamento, ProvedorPagamentos } from '@/lib/pagamentos';
 
@@ -60,7 +61,7 @@ export async function processarWebhookDePagamento(entrada: {
  * quem chama é o provedor de pagamentos (autenticado pelo token), não um usuário.
  */
 export async function aplicarEventoDePagamento(
-  db: Db,
+  db: Db | TxRls,
   evento: EventoDePagamento,
 ): Promise<ResultadoAplicacao> {
   const transicoes = {

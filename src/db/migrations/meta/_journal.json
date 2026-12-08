@@ -50,6 +50,13 @@
       "when": 1796684432023,
       "tag": "0006_avisos_do_professor",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796755164485,
+      "tag": "0007_pix_boleto_lembretes",
+      "breakpoints": true
     }
   ]
 }

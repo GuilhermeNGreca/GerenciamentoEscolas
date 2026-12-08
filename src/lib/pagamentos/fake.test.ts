@@ -130,3 +130,10 @@ describe('provedor de pagamentos fake', () => {
     expect(webhook.interpretarEvento('lixo')).toBeNull();
   });
 });
+
+it('cancelar cobrança que o fake não conhece não falha (memória perdida no recarregamento)', async () => {
+  const { criarProvedorFake } = await import('./fake');
+  await expect(
+    criarProvedorFake().cancelarCobranca('pay_fake_inexistente'),
+  ).resolves.toBeUndefined();
+});

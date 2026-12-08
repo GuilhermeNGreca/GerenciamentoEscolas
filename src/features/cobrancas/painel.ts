@@ -1,10 +1,11 @@
-import { and, eq, isNull, ne, type SQL } from 'drizzle-orm';
+import { and, eq, isNull, ne, sql, type SQL } from 'drizzle-orm';
 
 import { alunos, cobrancas, matriculas, planos, turmas } from '@/db/schema';
 import type { TxRls } from '@/db/rls';
 
 import { cobrancasAGerar, type MatriculaParaCobrar } from './geracao';
 import { condicaoEmAtraso, estaEmAtraso } from './regras';
+import { emissaoDaCobranca, instanteOuNulo } from './emissaoNaTela';
 import type { CobrancaDoPainel, ResumoDoMes } from './types';
 
 async function selecionarCobrancas(
@@ -25,6 +26,11 @@ async function selecionarCobrancas(
       pagoEm: cobrancas.pagoEm,
       metodo: cobrancas.metodo,
       idExterno: cobrancas.idExterno,
+      formaEmitida: cobrancas.formaEmitida,
+      pixCopiaECola: cobrancas.pixCopiaECola,
+      boletoUrl: cobrancas.boletoUrl,
+      boletoLinhaDigitavel: cobrancas.boletoLinhaDigitavel,
+      ultimoLembreteEm: sql<unknown>`(select max(l.enviado_em) from lembretes_cobranca l where l.cobranca_id = ${cobrancas.id})`,
     })
     .from(cobrancas)
     .innerJoin(alunos, eq(alunos.id, cobrancas.alunoId))
@@ -47,6 +53,8 @@ async function selecionarCobrancas(
     pagoEm: linha.pagoEm?.toISOString() ?? null,
     metodo: linha.metodo,
     podeDesfazer: linha.status === 'paga' && linha.idExterno === null,
+    emissao: emissaoDaCobranca(linha),
+    ultimoLembreteEm: instanteOuNulo(linha.ultimoLembreteEm),
   }));
 }
 

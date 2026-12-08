@@ -17,6 +17,8 @@ export const responsaveis = pgTable(
     telefone: text('telefone'),
     email: text('email'),
     cpf: text('cpf'),
+    /** Cadastro do pagador no provedor de pagamentos (criado na primeira emissão). */
+    clienteIdExterno: text('cliente_id_externo'),
   },
   (t) => [
     unique('responsaveis_escola_id_id_key').on(t.escolaId, t.id),

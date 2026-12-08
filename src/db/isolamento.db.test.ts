@@ -155,6 +155,7 @@ const TABELAS = [
   'presencas',
   'leads',
   'avisos',
+  'lembretes_cobranca',
 ] as const;
 
 /** Conta quantas linhas o usuário enxerga de cada tabela, filtrando pela escola. */

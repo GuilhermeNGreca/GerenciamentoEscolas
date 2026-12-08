@@ -6,8 +6,10 @@ import { and, eq, inArray, isNull } from 'drizzle-orm';
 import { cobrancas } from '@/db/schema';
 import type { TxRls } from '@/db/rls';
 import { ErroDeNegocio } from '@/lib/erros';
+import { obterProvedorPagamentos, type ProvedorPagamentos } from '@/lib/pagamentos';
 import { FUSO_HORARIO } from '@/lib/format';
 
+import { SEM_EMISSAO } from './emissao';
 import { previaDaGeracao } from './painel';
 import type { DadosPagamento } from './schema';
 
@@ -60,13 +62,19 @@ export function instanteDoPagamento(data: string, hoje: string, agora: Date): Da
   return dayjs.tz(`${data} 12:00`, FUSO_HORARIO).toDate();
 }
 
-/** Baixa manual ("recebi"). Devolve o id do aluno, para atualizar a ficha. */
+type CancelarNoProvedor = Pick<ProvedorPagamentos, 'cancelarCobranca'>;
+
+/**
+ * Baixa manual ("recebi"). Se havia Pix ou boleto emitido, ele é cancelado no provedor e a
+ * mensalidade vira uma baixa manual comum (pode ser desfeita). Devolve o id do aluno.
+ */
 export async function registrarPagamento(
   tx: TxRls,
   escolaId: string,
   dados: DadosPagamento,
   hoje: string,
   agora: Date = new Date(),
+  provedor: CancelarNoProvedor = obterProvedorPagamentos(),
 ): Promise<string> {
   if (dados.pagoEm > hoje) {
     throw new ErroDeNegocio('A data do pagamento não pode ser no futuro.', 'pagoEm');
@@ -75,12 +83,14 @@ export async function registrarPagamento(
   if (cobranca.status === 'paga') throw new ErroDeNegocio('Esta cobrança já está paga.');
   if (cobranca.status === 'cancelada') throw new ErroDeNegocio('Esta cobrança foi cancelada.');
 
+  if (cobranca.idExterno) await provedor.cancelarCobranca(cobranca.idExterno);
   await tx
     .update(cobrancas)
     .set({
       status: 'paga',
       pagoEm: instanteDoPagamento(dados.pagoEm, hoje, agora),
       metodo: dados.metodo,
+      ...SEM_EMISSAO,
     })
     .where(
       and(
@@ -113,16 +123,19 @@ export async function desfazerPagamento(
   return cobranca.alunoId;
 }
 
+/** Cancela a mensalidade e, se houver Pix ou boleto emitido, a cobrança no provedor. */
 export async function cancelarCobranca(
   tx: TxRls,
   escolaId: string,
   cobrancaId: string,
+  provedor: CancelarNoProvedor = obterProvedorPagamentos(),
 ): Promise<string> {
   const cobranca = await obterCobranca(tx, escolaId, cobrancaId);
   if (cobranca.status === 'paga') {
     throw new ErroDeNegocio('Cobrança paga não pode ser cancelada. Desfaça o pagamento antes.');
   }
   if (cobranca.status === 'cancelada') throw new ErroDeNegocio('Esta cobrança já foi cancelada.');
+  if (cobranca.idExterno) await provedor.cancelarCobranca(cobranca.idExterno);
   await tx
     .update(cobrancas)
     .set({ status: 'cancelada' })

@@ -4,7 +4,9 @@ import { alunos, cobrancas } from '@/db/schema';
 import type { TxRls } from '@/db/rls';
 import { hojeEmSaoPaulo } from '@/lib/datas';
 
+import { emissaoDaCobranca } from './emissaoNaTela';
 import { estaEmAtraso } from './regras';
+import type { EmissaoDaCobranca } from './types';
 
 export type MensalidadeDoPortal = {
   id: string;
@@ -16,6 +18,8 @@ export type MensalidadeDoPortal = {
   situacao: 'paga' | 'pendente' | 'atrasada';
   /** Data do pagamento em ISO (UTC), quando paga. */
   pagoEm: string | null;
+  /** Pix ou boleto já emitido, nas mensalidades em aberto. */
+  emissao: EmissaoDaCobranca | null;
 };
 
 /**
@@ -37,6 +41,10 @@ export async function listarMensalidadesDoPortal(
       vencimento: cobrancas.vencimento,
       status: cobrancas.status,
       pagoEm: cobrancas.pagoEm,
+      formaEmitida: cobrancas.formaEmitida,
+      pixCopiaECola: cobrancas.pixCopiaECola,
+      boletoUrl: cobrancas.boletoUrl,
+      boletoLinhaDigitavel: cobrancas.boletoLinhaDigitavel,
     })
     .from(cobrancas)
     .innerJoin(alunos, eq(alunos.id, cobrancas.alunoId))
@@ -62,6 +70,7 @@ export async function listarMensalidadesDoPortal(
             ? ('atrasada' as const)
             : ('pendente' as const),
       pagoEm: linha.pagoEm?.toISOString() ?? null,
+      emissao: emissaoDaCobranca(linha),
     }))
     .sort((a, b) => b.vencimento.localeCompare(a.vencimento));
 }

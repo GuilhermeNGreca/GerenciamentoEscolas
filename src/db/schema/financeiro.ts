@@ -15,7 +15,14 @@ import {
 } from 'drizzle-orm/pg-core';
 
 import { colunaEscolaId, colunasPadrao } from './comuns';
-import { metodoPagamento, periodicidadePlano, statusCobranca, statusMatricula } from './enums';
+import {
+  formaDeEmissao,
+  metodoPagamento,
+  periodicidadePlano,
+  statusCobranca,
+  statusMatricula,
+  tipoLembrete,
+} from './enums';
 import { escolas } from './escolas';
 import { alunos } from './pessoas';
 import { turmas } from './turmas';
@@ -100,8 +107,15 @@ export const cobrancas = pgTable(
     metodo: metodoPagamento('metodo'),
     /** Identificador da cobrança no provedor de pagamentos. */
     idExterno: text('id_externo').unique(),
+    /** Pix ou boleto emitido no provedor (null: ainda não emitida). */
+    formaEmitida: formaDeEmissao('forma_emitida'),
+    pixCopiaECola: text('pix_copia_e_cola'),
+    boletoUrl: text('boleto_url'),
+    boletoLinhaDigitavel: text('boleto_linha_digitavel'),
+    emitidaEm: timestamp('emitida_em', { withTimezone: true }),
   },
   (t) => [
+    unique('cobrancas_escola_id_id_key').on(t.escolaId, t.id),
     index('cobrancas_escola_id_status_vencimento_idx').on(t.escolaId, t.status, t.vencimento),
     index('cobrancas_matricula_id_idx').on(t.matriculaId),
     index('cobrancas_aluno_id_idx').on(t.alunoId),
@@ -122,5 +136,27 @@ export const cobrancas = pgTable(
     check('cobrancas_valor_centavos_check', sql`${t.valorCentavos} >= 0`),
     check('cobrancas_competencia_check', sql`extract(day from ${t.competencia}) = 1`),
     check('cobrancas_pago_em_check', sql`${t.status} <> 'paga' or ${t.pagoEm} is not null`),
+  ],
+);
+
+/** Lembrete de mensalidade enviado por WhatsApp: no máximo um de cada tipo por cobrança. */
+export const lembretesCobranca = pgTable(
+  'lembretes_cobranca',
+  {
+    ...colunasPadrao,
+    escolaId: colunaEscolaId().references(() => escolas.id),
+    cobrancaId: uuid('cobranca_id').notNull(),
+    tipo: tipoLembrete('tipo').notNull(),
+    enviadoEm: timestamp('enviado_em', { withTimezone: true }).notNull().defaultNow(),
+    idMensagem: text('id_mensagem'),
+  },
+  (t) => [
+    unique('lembretes_cobranca_cobranca_id_tipo_key').on(t.cobrancaId, t.tipo),
+    index('lembretes_cobranca_escola_id_idx').on(t.escolaId),
+    foreignKey({
+      name: 'lembretes_cobranca_cobranca_fk',
+      columns: [t.escolaId, t.cobrancaId],
+      foreignColumns: [cobrancas.escolaId, cobrancas.id],
+    }),
   ],
 );

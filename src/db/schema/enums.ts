@@ -28,3 +28,9 @@ export const statusLead = pgEnum('status_lead', [
   'matriculado',
   'perdido',
 ]);
+
+/** Forma em que a cobrança foi emitida no provedor de pagamentos. */
+export const formaDeEmissao = pgEnum('forma_de_emissao', ['pix', 'boleto']);
+
+/** Lembretes de mensalidade: antes do vencimento, no dia e depois. */
+export const tipoLembrete = pgEnum('tipo_lembrete', ['antes', 'no_dia', 'depois']);

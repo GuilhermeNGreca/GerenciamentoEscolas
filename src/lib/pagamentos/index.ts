@@ -23,3 +23,10 @@ export function obterProvedorPagamentos(): ProvedorPagamentos {
   provedor = criarProvedorFake();
   return provedor;
 }
+
+/** Se o provedor configurado é o de teste (permite simular pagamentos fora de produção). */
+export function pagamentosDeTeste(): boolean {
+  return (
+    (process.env.PAGAMENTOS_PROVEDOR ?? 'fake') === 'fake' && process.env.NODE_ENV !== 'production'
+  );
+}

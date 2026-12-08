@@ -107,7 +107,12 @@ export function criarProvedorFake(): ProvedorPagamentosFake {
     },
 
     async cancelarCobranca(idExterno) {
-      const cobranca = obter(idExterno);
+      const cobranca = cobrancas.get(idExterno);
+      // A memória some quando o servidor de desenvolvimento recarrega: trata como já cancelada.
+      if (!cobranca) {
+        registrar('cancelarCobranca (desconhecida)', { idExterno });
+        return;
+      }
       if (cobranca.status === 'paga') {
         throw new Error('Não é possível cancelar uma cobrança já paga.');
       }

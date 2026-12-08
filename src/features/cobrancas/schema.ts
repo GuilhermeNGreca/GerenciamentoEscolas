@@ -23,3 +23,8 @@ export type PagamentoFormValores = { pagoEm: string | null; metodo: MetodoPagame
 export const pagamentoFormSchema = registrarPagamentoSchema.omit({ cobrancaId: true });
 
 export const cobrancaIdSchema = z.object({ cobrancaId: z.uuid() });
+
+export const emitirCobrancaSchema = z.object({
+  cobrancaId: z.uuid(),
+  forma: z.enum(['pix', 'boleto']),
+});
