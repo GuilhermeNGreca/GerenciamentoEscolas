@@ -245,7 +245,7 @@ Importe o repositório do GitHub. Em **Settings → Environment Variables** (amb
 | `WHATSAPP_PROVEDOR`                  | `fake`                                             |
 | `ENABLE_EXPERIMENTAL_COREPACK`       | `1` (faz a Vercel usar o pnpm do `packageManager`) |
 
-As funções rodam em São Paulo (`vercel.json`). Mudou alguma variável? Faça um novo deploy
+As funções rodam em `iad1` (Washington, `vercel.json`), perto do banco de homologação (`us-east-1`): as telas fazem várias consultas, então o servidor deve ficar na mesma região do banco. Na produção, banco e funções em São Paulo (`sa-east-1` e `gru1`). Mudou alguma variável? Faça um novo deploy
 (**Deployments → Redeploy**), porque as `NEXT_PUBLIC_*` entram no build.
 
 ### 4. Onde ver o que é simulado
