@@ -3,6 +3,7 @@ import { IconFirstAidKit, IconPencil } from '@tabler/icons-react';
 
 import { CobrancasLista } from '@/features/cobrancas/components/CobrancasLista';
 import type { CobrancaDoPainel } from '@/features/cobrancas/types';
+import type { FrequenciaNaTurma } from '@/features/presencas/queries';
 import type { AlunoDetalhe, MatriculaDoAluno } from '@/features/alunos/types';
 import { MatriculaAcoes } from '@/features/matriculas/components/MatriculaAcoes';
 import { MatricularButton } from '@/features/matriculas/components/MatricularButton';
@@ -73,10 +74,18 @@ type AlunoFichaProps = {
   aluno: AlunoDetalhe;
   opcoesDeMatricula: OpcoesDeMatricula;
   cobrancas: CobrancaDoPainel[];
+  /** Frequência dos últimos 30 dias em cada turma. */
+  frequencias: FrequenciaNaTurma[];
   hoje: string;
 };
 
-export function AlunoFicha({ aluno, opcoesDeMatricula, cobrancas, hoje }: AlunoFichaProps) {
+export function AlunoFicha({
+  aluno,
+  opcoesDeMatricula,
+  cobrancas,
+  frequencias,
+  hoje,
+}: AlunoFichaProps) {
   const { responsavel } = aluno;
   const nascimento = aluno.dataNascimento
     ? `${formatarData(aluno.dataNascimento)} (${calcularIdade(aluno.dataNascimento, hoje)} anos)`
@@ -179,6 +188,28 @@ export function AlunoFicha({ aluno, opcoesDeMatricula, cobrancas, hoje }: AlunoF
           ) : (
             aluno.matriculas.map((matricula) => (
               <MatriculaItem key={matricula.id} matricula={matricula} />
+            ))
+          )}
+        </Stack>
+      </Paper>
+
+      <Paper withBorder p="md">
+        <Stack gap="xs">
+          <Title order={3} size="h4">
+            Frequência nos últimos 30 dias
+          </Title>
+          {frequencias.length === 0 ? (
+            <Text size="sm" c="dimmed">
+              Nenhuma chamada registrada no período.
+            </Text>
+          ) : (
+            frequencias.map((f) => (
+              <Group key={f.turmaId} justify="space-between" gap="xs">
+                <Text size="sm">{f.turma}</Text>
+                <Text size="sm" c={f.percentual !== null && f.percentual < 75 ? 'red' : undefined}>
+                  {f.percentual}% · {f.presencas} de {f.aulas} aulas
+                </Text>
+              </Group>
             ))
           )}
         </Stack>

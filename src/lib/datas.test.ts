@@ -48,3 +48,10 @@ it('lerDataDigitada aceita DD/MM/AAAA e recusa datas inexistentes', async () => 
   expect(lerDataDigitada('2026-12-08')).toBeNull();
   expect(lerDataDigitada('')).toBeNull();
 });
+
+it('ehDataValida', async () => {
+  const { ehDataValida } = await import('./datas');
+  expect(ehDataValida('2026-12-08')).toBe(true);
+  expect(ehDataValida('2026-02-31')).toBe(false);
+  expect(ehDataValida('08/12/2026')).toBe(false);
+});

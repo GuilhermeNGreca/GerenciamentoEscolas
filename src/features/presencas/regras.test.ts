@@ -75,3 +75,8 @@ describe('salvarChamadaSchema', () => {
     ).toBe(false);
   });
 });
+
+it('rotuloDaAula', async () => {
+  const { rotuloDaAula } = await import('./regras');
+  expect(rotuloDaAula('2026-12-07')).toBe('Seg 07/12');
+});

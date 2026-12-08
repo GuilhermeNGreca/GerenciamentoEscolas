@@ -1,0 +1,14 @@
+/* Barra de salvar sempre visível no celular, acima da lista. */
+.rodape {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  padding: var(--mantine-spacing-sm) 0;
+  background-color: var(--mantine-color-body);
+  border-top: 1px solid var(--mantine-color-gray-3);
+}
+
+.nome {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}

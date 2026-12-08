@@ -12,7 +12,7 @@ import {
   ThemeIcon,
   Title,
 } from '@mantine/core';
-import { IconFirstAidKit, IconPencil } from '@tabler/icons-react';
+import { IconChecklist, IconFirstAidKit, IconPencil } from '@tabler/icons-react';
 
 import {
   formatarFaixaEtaria,
@@ -22,6 +22,8 @@ import {
 import type { AlunoDaTurma, TurmaDetalhe } from '@/features/turmas/types';
 import { calcularIdade } from '@/lib/datas';
 import { formatarDiaSemana, formatarHora } from '@/lib/format';
+import type { ResumoDaChamada } from '@/features/presencas/queries';
+import { rotuloDaAula, type Frequencia } from '@/features/presencas/regras';
 
 import { AtivacaoTurmaButton } from './AtivacaoTurmaButton';
 import classes from './TurmaFicha.module.css';
@@ -37,14 +39,22 @@ function Campo({ rotulo, children }: { rotulo: string; children: React.ReactNode
   );
 }
 
+function textoDaFrequencia(frequencia: Frequencia | undefined): string {
+  if (!frequencia || frequencia.percentual === null) return 'Sem chamadas nos últimos 30 dias';
+  const faltas = frequencia.faltas === 1 ? '1 falta' : `${frequencia.faltas} faltas`;
+  return `Frequência ${frequencia.percentual}% em 30 dias · ${faltas}`;
+}
+
 function AlunoItem({
   aluno,
   linkParaFicha,
   hoje,
+  frequencia,
 }: {
   aluno: AlunoDaTurma;
   linkParaFicha: boolean;
   hoje: string;
+  frequencia: Frequencia | undefined;
 }) {
   return (
     <Paper withBorder p="sm">
@@ -68,6 +78,12 @@ function AlunoItem({
             {calcularIdade(aluno.dataNascimento, hoje)} anos
           </Text>
         )}
+        <Text
+          size="sm"
+          c={frequencia?.percentual != null && frequencia.percentual < 75 ? 'red' : 'dimmed'}
+        >
+          {textoDaFrequencia(frequencia)}
+        </Text>
         {aluno.observacoesSaude && (
           <Group gap={6} wrap="nowrap" align="flex-start">
             <ThemeIcon color="orange" variant="light" size="sm">
@@ -89,9 +105,19 @@ type TurmaFichaProps = {
   hoje: string;
   /** Seção de avisos da turma, montada pela página. */
   avisos?: React.ReactNode;
+  /** Frequência dos últimos 30 dias por aluno (id). */
+  frequencias?: Record<string, Frequencia>;
+  ultimasChamadas?: ResumoDaChamada[];
 };
 
-export function TurmaFicha({ turma, podeGerenciar, hoje, avisos }: TurmaFichaProps) {
+export function TurmaFicha({
+  turma,
+  podeGerenciar,
+  hoje,
+  avisos,
+  frequencias = {},
+  ultimasChamadas = [],
+}: TurmaFichaProps) {
   const faixaEtaria = formatarFaixaEtaria(turma.faixaEtariaMin, turma.faixaEtariaMax);
   const comSaude = turma.alunos.filter((aluno) => aluno.observacoesSaude).length;
 
@@ -106,8 +132,17 @@ export function TurmaFicha({ turma, podeGerenciar, hoje, avisos }: TurmaFichaPro
             </Badge>
           )}
         </Group>
-        {podeGerenciar && (
-          <Group gap="xs">
+        <Group gap="xs">
+          {turma.ativa && (
+            <Button
+              component="a"
+              href={`/painel/turmas/${turma.id}/chamada`}
+              leftSection={<IconChecklist size={16} />}
+            >
+              Fazer chamada
+            </Button>
+          )}
+          {podeGerenciar && (
             <Button
               component="a"
               href={`/painel/turmas/${turma.id}/editar`}
@@ -116,9 +151,11 @@ export function TurmaFicha({ turma, podeGerenciar, hoje, avisos }: TurmaFichaPro
             >
               Editar
             </Button>
+          )}
+          {podeGerenciar && (
             <AtivacaoTurmaButton turmaId={turma.id} nome={turma.nome} ativa={turma.ativa} />
-          </Group>
-        )}
+          )}
+        </Group>
       </Group>
 
       <SimpleGrid cols={{ base: 1, md: 2 }} spacing="md">
@@ -176,9 +213,34 @@ export function TurmaFicha({ turma, podeGerenciar, hoje, avisos }: TurmaFichaPro
                   aluno={aluno}
                   linkParaFicha={podeGerenciar}
                   hoje={hoje}
+                  frequencia={frequencias[aluno.alunoId]}
                 />
               ))}
             </SimpleGrid>
+          )}
+        </Stack>
+      </Paper>
+
+      <Paper withBorder p="md">
+        <Stack gap="xs">
+          <Title order={3} size="h4">
+            Últimas chamadas
+          </Title>
+          {ultimasChamadas.length === 0 ? (
+            <Text size="sm" c="dimmed">
+              Nenhuma chamada feita ainda.
+            </Text>
+          ) : (
+            ultimasChamadas.map((c) => (
+              <Group key={c.data} justify="space-between" gap="xs">
+                <Anchor href={`/painel/turmas/${turma.id}/chamada?data=${c.data}`} size="sm">
+                  {rotuloDaAula(c.data)}
+                </Anchor>
+                <Text size="sm">
+                  {c.presentes} de {c.total} presentes
+                </Text>
+              </Group>
+            ))
           )}
         </Stack>
       </Paper>

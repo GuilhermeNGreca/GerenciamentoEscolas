@@ -76,3 +76,10 @@ export function calcularFrequencia(registros: readonly { presente: boolean }[]):
     percentual: aulas === 0 ? null : Math.round((presencas / aulas) * 100),
   };
 }
+
+const DIAS_CURTOS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
+
+/** "2026-12-07" → "Seg 07/12". */
+export function rotuloDaAula(iso: string): string {
+  return `${DIAS_CURTOS[diaDaSemana(iso)]} ${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
+}

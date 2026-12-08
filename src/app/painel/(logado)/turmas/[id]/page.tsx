@@ -5,6 +5,8 @@ import { z } from 'zod';
 import { AvisosDaTurma } from '@/features/avisos/components/AvisosDaTurma';
 import { listarAvisosDaTurma } from '@/features/avisos/queries';
 import { ESCOLA_TODA } from '@/features/avisos/schema';
+import { frequenciasDaTurma, listarUltimasChamadas } from '@/features/presencas/queries';
+import { DIAS_DA_FREQUENCIA, somarDias } from '@/features/presencas/regras';
 import { TurmaFicha } from '@/features/turmas/components/TurmaFicha';
 import { obterTurmaDetalhe } from '@/features/turmas/queries';
 import { consultarComoUsuario, exigirPapel } from '@/lib/auth/sessao';
@@ -18,10 +20,20 @@ export default async function TurmaPage({ params }: PageProps<'/painel/turmas/[i
   if (!z.uuid().safeParse(id).success) notFound();
 
   // Professor de outra turma recebe null pelo RLS e vê "não encontrada".
-  const { turma, avisos } = await consultarComoUsuario(async (tx) => ({
-    turma: await obterTurmaDetalhe(tx, escola.id, id),
-    avisos: await listarAvisosDaTurma(tx, escola.id, id),
-  }));
+  const hoje = hojeEmSaoPaulo();
+  const { turma, avisos, frequencias, ultimasChamadas } = await consultarComoUsuario(
+    async (tx) => ({
+      turma: await obterTurmaDetalhe(tx, escola.id, id),
+      avisos: await listarAvisosDaTurma(tx, escola.id, id),
+      frequencias: await frequenciasDaTurma(
+        tx,
+        escola.id,
+        id,
+        somarDias(hoje, -DIAS_DA_FREQUENCIA),
+      ),
+      ultimasChamadas: await listarUltimasChamadas(tx, escola.id, id),
+    }),
+  );
   if (!turma) notFound();
 
   const podeGerenciar = papel !== 'professor';
@@ -39,7 +51,9 @@ export default async function TurmaPage({ params }: PageProps<'/painel/turmas/[i
     <TurmaFicha
       turma={turma}
       podeGerenciar={podeGerenciar}
-      hoje={hojeEmSaoPaulo()}
+      hoje={hoje}
+      frequencias={frequencias}
+      ultimasChamadas={ultimasChamadas}
       avisos={
         <AvisosDaTurma
           avisos={avisos}

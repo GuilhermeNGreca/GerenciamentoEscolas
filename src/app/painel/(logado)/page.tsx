@@ -1,10 +1,13 @@
-import { SimpleGrid, Stack, Text, Title } from '@mantine/core';
+import { SimpleGrid, Stack, Title } from '@mantine/core';
 import { IconAlertTriangle, IconCash, IconUserPlus, IconUsers } from '@tabler/icons-react';
 import type { Metadata } from 'next';
 
 import { StatCard } from '@/components/ui/StatCard';
 import { obterIndicadores } from '@/features/indicadores/queries';
+import { AulasDeHoje } from '@/features/presencas/components/AulasDeHoje';
+import { listarAulasDoDia } from '@/features/presencas/queries';
 import { consultarComoUsuario, exigirPapel } from '@/lib/auth/sessao';
+import { hojeEmSaoPaulo } from '@/lib/datas';
 import { formatarMoeda } from '@/lib/format';
 
 export const metadata: Metadata = { title: 'Início' };
@@ -14,10 +17,14 @@ export default async function PainelInicioPage() {
 
   // Os indicadores são financeiros e de captação: só para a gestão da escola.
   if (papel === 'professor') {
+    // O RLS limita as aulas às turmas do professor.
+    const aulas = await consultarComoUsuario((tx) =>
+      listarAulasDoDia(tx, escola.id, hojeEmSaoPaulo()),
+    );
     return (
       <Stack gap="md">
         <Title order={2}>Olá, {nomeMembro}!</Title>
-        <Text c="dimmed">Use o menu para ver as suas turmas e os avisos.</Text>
+        <AulasDeHoje aulas={aulas} />
       </Stack>
     );
   }

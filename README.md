@@ -164,6 +164,8 @@ Playwright sobe o próprio servidor na porta 3000 e lê dele o código de acesso
    o lead em aluno (lead, aluno, responsável e conta são apagados no fim).
 9. o dono e o professor publicam avisos; a responsável vê só os das turmas dos filhos
    (os avisos criados são apagados no fim).
+10. o professor faz a chamada de hoje no celular, marca uma falta e vê a frequência na ficha
+    da turma (a chamada criada é apagada no fim).
 
 Se algum falhar, o relatório fica em `playwright-report/` (`pnpm exec playwright show-report`).
 
